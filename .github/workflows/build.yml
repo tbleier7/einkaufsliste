@@ -120,8 +120,14 @@ jobs:
       # Warm the Gradle build BEFORE the emulator exists, so the heavy compile
       # does not overlap with QEMU. The build inside the emulator step is then
       # incremental and its CPU/RAM spike is far smaller.
-      - name: Pre-build the app while nothing competes for CPU
-        run: flutter build apk --debug --no-pub --target-platform android-x64 --dart-define-from-file=dart_defines.json
+      # Overlap the SDK downloads with Gradle startup. The emulator action
+      # checks these packages again and can retry a failed download.
+      - name: Build debug APK and prepare the Android emulator in parallel
+        run: |
+          sdkmanager --install emulator 'system-images;android-34;google_apis;x86_64' &
+          sdk_pid=$!
+          flutter build apk --debug --no-pub --target-platform android-x64 --dart-define-from-file=dart_defines.json
+          wait "$sdk_pid" || echo "::warning::Emulator setup will retry SDK installation"
 
       - name: Enable KVM
         run: |
