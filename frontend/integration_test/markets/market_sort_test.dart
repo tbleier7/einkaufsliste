@@ -40,7 +40,13 @@ void main() {
       await seedSortableMarket(market);
       final list = await seedListWithItems(itemNames: ['Batterien', 'Apfel']);
       addTearDown(() => cleanupListById(list.id));
+      final initial = await currentItemsForList(list.id);
+      await reorderItemsViaRepo([
+        for (final name in ['Batterien', 'Apfel'])
+          initial.singleWhere((item) => item.name == name).id,
+      ]);
       await openListForMarketSort(tester, list.id);
+      await waitForItemAbove(tester, 'Batterien', 'Apfel');
 
       await sortByMarket(tester, market);
       await expectMarketSortNotice(

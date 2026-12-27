@@ -228,6 +228,7 @@ class _ItemsScreenState extends ConsumerState<ItemsScreen> {
           orderedIds: result.orderedIds,
         );
         if (!saved) throw const MarketChanged();
+        if (mounted) ref.invalidate(itemsStreamProvider(listId));
       }
 
       if (!mounted || result.unassignedIds.isEmpty) return;
