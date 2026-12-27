@@ -1,0 +1,999 @@
+<title>{{TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+
+<style>
+:root {
+  --ground:      #E9ECF1;
+  --ground-dot:  #C4CBD7;
+  --surface:     #FCFDFE;
+  --surface-2:   #EFF2F7;
+  --line:        #C6CEDA;
+  --line-soft:   #DDE2EB;
+  --ink:         #171D28;
+  --muted:       #6A7488;
+  --accent:      #2C5AA6;
+  --accent-soft: #DBE5F5;
+  --signal:      #A8681A;
+  --signal-soft: #F2E6D1;
+  --ext:         #5A6473;
+  --entry:       #C3382B;
+  --band-presentation: rgba(23,29,40,.040);
+  --band-domain:       rgba(44,90,166,.070);
+  --band-persistence:  rgba(90,100,115,.055);
+  --shadow:      0 1px 1px rgba(23,29,40,.05), 0 6px 16px -8px rgba(23,29,40,.28);
+  --shadow-up:   0 2px 4px rgba(23,29,40,.08), 0 18px 36px -14px rgba(23,29,40,.42);
+
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --f-cond: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+  --f-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground:      #0F131A;
+    --ground-dot:  #262E3B;
+    --surface:     #1A202B;
+    --surface-2:   #232A37;
+    --line:        #313A4A;
+    --line-soft:   #262E3B;
+    --ink:         #E3E8F1;
+    --muted:       #8A94A6;
+    --accent:      #7FA6E8;
+    --accent-soft: #1E2C44;
+    --signal:      #D6A052;
+    --signal-soft: #382C1B;
+    --ext:         #97A1B2;
+    --entry:       #F3705C;
+    --band-presentation: rgba(227,232,241,.035);
+    --band-domain:       rgba(127,166,232,.085);
+    --band-persistence:  rgba(151,161,178,.055);
+    --shadow:      0 1px 1px rgba(0,0,0,.4), 0 6px 16px -8px rgba(0,0,0,.7);
+    --shadow-up:   0 2px 4px rgba(0,0,0,.5), 0 18px 36px -14px rgba(0,0,0,.85);
+  }
+}
+:root[data-theme="dark"] {
+  --ground:      #0F131A;
+  --ground-dot:  #262E3B;
+  --surface:     #1A202B;
+  --surface-2:   #232A37;
+  --line:        #313A4A;
+  --line-soft:   #262E3B;
+  --ink:         #E3E8F1;
+  --muted:       #8A94A6;
+  --accent:      #7FA6E8;
+  --accent-soft: #1E2C44;
+  --signal:      #D6A052;
+  --signal-soft: #382C1B;
+  --ext:         #97A1B2;
+  --entry:       #F3705C;
+  --band-presentation: rgba(227,232,241,.035);
+  --band-domain:       rgba(127,166,232,.085);
+  --band-persistence:  rgba(151,161,178,.055);
+  --shadow:      0 1px 1px rgba(0,0,0,.4), 0 6px 16px -8px rgba(0,0,0,.7);
+  --shadow-up:   0 2px 4px rgba(0,0,0,.5), 0 18px 36px -14px rgba(0,0,0,.85);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--f-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 268px 1fr;
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* ───────────── rail ───────────── */
+
+.rail {
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  z-index: 5;
+}
+
+.rail-hd { padding: 20px 20px 16px; border-bottom: 1px solid var(--line-soft); }
+
+.eyebrow {
+  font-family: var(--f-cond);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+
+.rail-hd h1 {
+  margin: 0 0 8px;
+  font-family: var(--f-cond);
+  font-weight: 600;
+  font-size: 23px;
+  line-height: 1.15;
+  letter-spacing: -.005em;
+  text-wrap: balance;
+}
+
+.rail-hd p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.rail-scroll { overflow-y: auto; flex: 1; min-height: 0; padding: 4px 0 20px; }
+
+.rail-sec { padding: 16px 20px 4px; }
+.rail-sec + .rail-sec { border-top: 1px solid var(--line-soft); margin-top: 8px; }
+.rail-sec h2 { margin: 0 0 10px; font: 600 11px/1 var(--f-cond); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+.idx { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.idx button {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  background: none;
+  border: 0;
+  border-radius: 3px;
+  padding: 4px 6px;
+  margin-left: -6px;
+  text-align: left;
+  cursor: pointer;
+  font: 500 12.5px/1.35 var(--f-mono);
+  color: var(--ink);
+}
+.idx button:hover, .idx button:focus-visible { background: var(--surface-2); outline: none; }
+.idx button:focus-visible { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.idx .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; transform: translateY(-1px); }
+.idx .dot[data-kind="core"] { background: var(--accent); }
+.idx .dot[data-kind="exception"] { background: var(--signal); }
+.idx .dot[data-kind="ui"] { background: var(--ink); }
+.idx .dot[data-kind="external"] { background: var(--ext); opacity: .5; }
+.idx .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.idx .grp {
+  font: 600 10px/1 var(--f-cond);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 12px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.idx li:first-child .grp { padding-top: 0; }
+.idx .grp::after { content: ""; flex: 1; height: 1px; background: var(--line-soft); }
+.idx .grp[data-layer="domain"] { color: var(--accent); }
+
+.prose { margin: 0 0 6px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.prose b { font-weight: 600; color: var(--ink); }
+
+.legend { display: flex; flex-direction: column; gap: 9px; margin: 0; padding: 0; }
+.legend .row { display: flex; align-items: center; gap: 9px; font-size: 12px; color: var(--muted); }
+.legend svg { flex: none; }
+.legend b { font-weight: 500; color: var(--ink); font-family: var(--f-cond); letter-spacing: .01em; }
+
+.tools { display: flex; gap: 6px; padding: 12px 20px; border-top: 1px solid var(--line-soft); background: var(--surface); }
+.tools button {
+  flex: 1;
+  font: 500 12px/1 var(--f-cond);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: 8px 6px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+}
+.tools button:hover { border-color: var(--accent); color: var(--accent); }
+.tools button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.hint { padding: 0 20px 14px; font-size: 11.5px; line-height: 1.45; color: var(--muted); background: var(--surface); }
+
+/* ───────────── stage ───────────── */
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background-color: var(--ground);
+  background-image: radial-gradient(var(--ground-dot) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+.stage.panning { cursor: grabbing; }
+
+.world { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+
+#wires { position: absolute; top: 0; left: 0; pointer-events: none; overflow: visible; }
+
+.wire { fill: none; stroke-linecap: round; opacity: .5; transition: opacity .14s, stroke-width .14s; }
+.wire[data-rel="calls"]    { stroke: var(--accent); stroke-width: 1.6; }
+.wire[data-rel="produces"] { stroke: var(--ext); stroke-width: 1.4; }
+.wire[data-rel="throws"]   { stroke: var(--signal); stroke-width: 1.6; stroke-dasharray: 7 4; }
+.wire[data-rel="catches"]  { stroke: var(--signal); stroke-width: 1.6; stroke-dasharray: 1.5 4; }
+
+.wlabel {
+  font: 500 11px/1 var(--f-cond);
+  letter-spacing: .04em;
+  fill: var(--ink);
+  stroke: var(--ground);
+  stroke-width: 4.5;
+  paint-order: stroke fill;
+  text-anchor: middle;
+  opacity: 0;
+  transition: opacity .14s;
+  pointer-events: none;
+}
+
+.stage.focused .wire { opacity: .26; }
+.stage.focused .wire.on { opacity: 1; stroke-width: 2.4; }
+.stage.focused .wlabel.on { opacity: 1; }
+
+/* While a card is actually being dragged, nothing dims — the whole map stays
+   readable so you can see where the card is going. */
+.stage.dragging .wire { opacity: .5; }
+.stage.dragging .wire.on { opacity: 1; stroke-width: 2.4; }
+.stage.dragging .card { opacity: 1; }
+
+/* ───────────── entry-point marker ───────────── */
+
+/* The one place the module is entered from outside. Always drawn at full
+   strength — it is an annotation on the map, not part of the call graph, so it
+   never dims with the focus mode. */
+.entry-arrow {
+  fill: none;
+  stroke: var(--entry);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.entry-label {
+  font: 600 12px/1 var(--f-cond);
+  letter-spacing: .17em;
+  fill: var(--entry);
+  stroke: var(--ground);
+  stroke-width: 5;
+  paint-order: stroke fill;
+}
+.card[data-entry] { border-color: var(--entry); }
+.stage.focused .card[data-entry] { border-color: var(--entry); }
+
+/* ───────────── layer bands ───────────── */
+
+.band {
+  position: absolute;
+  border: 1px solid var(--line-soft);
+  border-radius: 5px;
+  pointer-events: none;
+}
+.band[data-layer="presentation"] { background: var(--band-presentation); }
+.band[data-layer="domain"]       { background: var(--band-domain); }
+.band[data-layer="persistence"]  { background: var(--band-persistence); }
+
+.band-tab {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 16px 9px 18px;
+  border-right: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 4px 0 5px 0;
+  background: var(--surface);
+}
+.band-tab .nm {
+  font: 600 13px/1 var(--f-cond);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.band[data-layer="domain"] .band-tab .nm { color: var(--accent); }
+.band[data-layer="persistence"] .band-tab .nm { color: var(--ext); }
+.band-tab .sub { font: 400 11.5px/1 var(--f-sans); color: var(--muted); }
+.band-tab .n {
+  font: 500 11px/1 var(--f-mono);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────────── cards ───────────── */
+
+.card {
+  position: absolute;
+  width: 320px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  box-shadow: var(--shadow);
+  cursor: grab;
+  touch-action: none;
+  transition: box-shadow .14s, opacity .14s, border-color .14s;
+}
+.card.compact { width: 234px; }
+.card:active { cursor: grabbing; }
+.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.stage.focused .card { opacity: .42; }
+.stage.focused .card.on { opacity: 1; }
+.stage.focused .card.hot { opacity: 1; box-shadow: var(--shadow-up); border-color: var(--accent); }
+
+.card-hd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px 8px;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 2px 2px 0 0;
+}
+.card[data-kind="core"]      .card-hd { background: var(--accent-soft); }
+.card[data-kind="exception"] .card-hd { background: var(--signal-soft); }
+.card[data-kind="ui"]        .card-hd { background: var(--surface-2); }
+.card[data-kind="external"]  .card-hd { background: transparent; }
+
+.cls {
+  margin: 0;
+  font: 600 13.5px/1.3 var(--f-mono);
+  letter-spacing: -.01em;
+  word-break: break-word;
+}
+.card[data-kind="core"] .cls      { color: var(--accent); }
+.card[data-kind="exception"] .cls { color: var(--signal); }
+.card[data-kind="external"] .cls  { color: var(--ext); font-weight: 500; }
+
+.kind {
+  flex: none;
+  font: 500 9.5px/1 var(--f-cond);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.crc { display: grid; grid-template-columns: 1.12fr 1fr; }
+.crc .col { padding: 9px 11px 10px; }
+.crc .col + .col { border-left: 1px solid var(--line-soft); }
+.crc h4 {
+  margin: 0 0 6px;
+  font: 600 9.5px/1 var(--f-cond);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.crc ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.crc li { font-size: 11.5px; line-height: 1.36; color: var(--ink); }
+.crc .col:last-child li { font-family: var(--f-mono); font-size: 11px; letter-spacing: -.01em; color: var(--muted); }
+.crc .col:last-child li.own { color: var(--ink); }
+
+.role { margin: 0; padding: 9px 11px 10px; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+
+/* Members strip — what the declaring file actually holds, and how much of it
+   this module reaches. Dart has no class here, so the unit is the library. */
+.members { border-top: 1px solid var(--line-soft); padding: 8px 11px 9px; }
+.members h4 {
+  margin: 0 0 6px;
+  font: 600 9.5px/1 var(--f-cond);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.members ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.members li { display: flex; gap: 8px; align-items: flex-start; }
+.members .mk {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  margin-top: 4px;
+  border: 1px solid var(--muted);
+  background: transparent;
+}
+.members li[data-use="entry"] .mk { background: var(--entry); border-color: var(--entry); }
+.members li[data-use="uses"]  .mk { background: var(--accent); border-color: var(--accent); }
+.members .sig {
+  font: 500 11px/1.35 var(--f-mono);
+  letter-spacing: -.01em;
+  color: var(--ink);
+  word-break: break-word;
+}
+.members li[data-use="none"] .sig { color: var(--muted); font-weight: 400; }
+.members li[data-use="entry"] .sig { color: var(--entry); font-weight: 600; }
+.members .why { display: block; font: 400 10.5px/1.35 var(--f-sans); color: var(--muted); }
+
+.note {
+  margin: 0;
+  padding: 7px 11px 8px;
+  border-top: 1px dashed var(--line);
+  font-size: 11px;
+  line-height: 1.38;
+  color: var(--signal);
+}
+.note b { font-family: var(--f-cond); font-weight: 600; letter-spacing: .05em; text-transform: uppercase; font-size: 9.5px; }
+
+.src {
+  padding: 6px 11px 7px;
+  border-top: 1px solid var(--line-soft);
+  font: 400 10px/1.3 var(--f-mono);
+  color: var(--muted);
+  word-break: break-all;
+  border-radius: 0 0 2px 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+@media (max-width: 860px) {
+  .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .rail { border-right: 0; border-bottom: 1px solid var(--line); max-height: 42vh; }
+  .rail-scroll { max-height: 20vh; }
+}
+</style>
+
+<div class="shell">
+  <aside class="rail">
+    <div class="rail-hd">
+      <p class="eyebrow">{{EYEBROW}}</p>
+      <h1>{{HEADING}}</h1>
+      <p>{{INTRO}}</p>
+    </div>
+
+    <div class="rail-scroll">
+      <section class="rail-sec">
+        <h2>Cards</h2>
+        <ul class="idx" id="index"></ul>
+      </section>
+
+{{RAIL_SECTIONS}}
+    </div>
+
+    <div class="tools">
+      <button type="button" id="fit">Fit</button>
+      <button type="button" id="reset">Reset layout</button>
+    </div>
+    <p class="hint">Drag the background to pan, scroll to zoom. Positions are remembered in this browser.</p>
+  </aside>
+
+  <div class="stage" id="stage">
+    <div class="world" id="world">
+      <svg id="wires" aria-hidden="true">
+        <defs>
+          <marker id="ah-calls" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--accent)"/></marker>
+          <marker id="ah-produces" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--ext)"/></marker>
+          <marker id="ah-throws" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--signal)"/></marker>
+          <marker id="ah-catches" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--signal)"/></marker>
+          <marker id="ah-entry" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse"><path d="M0 0.5 L10 5 L0 9.5 z" fill="var(--entry)"/></marker>
+        </defs>
+        <g id="wire-layer"></g>
+        <g id="entry-layer"></g>
+        <g id="label-layer"></g>
+      </svg>
+{{CARDS}}
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* The authored layout is compact; the canvas around it is deliberately much
+     larger so there is empty table to drag cards onto. It also grows on demand
+     when a card is dragged past the current edge — otherwise the SVG viewport
+     would clip that card's wires away. */
+  var BASE_W = {{BASE_W}}, BASE_H = {{BASE_H}};
+  var ORIGIN_X = {{ORIGIN_X}}, ORIGIN_Y = {{ORIGIN_Y}};
+  var CANVAS_W = BASE_W, CANVAS_H = BASE_H;
+  var KEY_POS = "{{KEY}}.positions.v4";
+  var KEY_VIEW = "{{KEY}}.view.v4";
+
+  /* The three layers, drawn as bands behind the cards. Cards start out inside
+     their own band; dragging one across a boundary is allowed — the bands are
+     the reading order, not a constraint. */
+  var BANDS = {{BANDS}};
+
+  var EDGES = {{EDGES}};
+
+  var stage = document.getElementById("stage");
+  var world = document.getElementById("world");
+  var svg = document.getElementById("wires");
+  var wireLayer = document.getElementById("wire-layer");
+  var labelLayer = document.getElementById("label-layer");
+  var cards = Array.prototype.slice.call(world.querySelectorAll(".card"));
+  var byId = {};
+  cards.forEach(function (c) { byId[c.dataset.id] = c; });
+
+  function sizeWorld() {
+    world.style.width = CANVAS_W + "px";
+    world.style.height = CANVAS_H + "px";
+    svg.setAttribute("width", CANVAS_W);
+    svg.setAttribute("height", CANVAS_H);
+    svg.setAttribute("viewBox", "0 0 " + CANVAS_W + " " + CANVAS_H);
+  }
+
+  /* Grow the canvas so every card — and therefore every wire endpoint — stays
+     inside the SVG viewport. Never shrinks below the authored size. */
+  function ensureExtent() {
+    var maxX = 0, maxY = 0;
+    for (var i = 0; i < cards.length; i++) {
+      maxX = Math.max(maxX, cards[i].offsetLeft + cards[i].offsetWidth);
+      maxY = Math.max(maxY, cards[i].offsetTop + cards[i].offsetHeight);
+    }
+    var w = Math.max(BASE_W, Math.ceil((maxX + 500) / 200) * 200);
+    var h = Math.max(BASE_H, Math.ceil((maxY + 500) / 200) * 200);
+    if (w !== CANVAS_W || h !== CANVAS_H) {
+      CANVAS_W = w;
+      CANVAS_H = h;
+      sizeWorld();
+    }
+  }
+
+  sizeWorld();
+
+  /* ---------- layer bands ---------- */
+
+  var bandEls = BANDS.map(function (b) {
+    var el = document.createElement("div");
+    el.className = "band";
+    el.dataset.layer = b.layer;
+    el.style.left = (b.x + ORIGIN_X) + "px";
+    el.style.top = (b.y + ORIGIN_Y) + "px";
+    el.style.width = b.w + "px";
+    el.style.height = b.h + "px";
+
+    var n = cards.filter(function (c) { return c.dataset.layer === b.layer; }).length;
+    var tab = document.createElement("div");
+    tab.className = "band-tab";
+    tab.innerHTML = '<span class="nm"></span><span class="sub"></span><span class="n"></span>';
+    tab.querySelector(".nm").textContent = b.label;
+    tab.querySelector(".sub").textContent = b.sub;
+    tab.querySelector(".n").textContent = n + (n === 1 ? " card" : " cards");
+    el.appendChild(tab);
+
+    world.insertBefore(el, svg);
+    return el;
+  });
+
+  /* ---------- storage ---------- */
+
+  function load(key) {
+    try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; }
+    catch (e) { return null; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ }
+  }
+  function drop(key) {
+    try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- positions ---------- */
+
+  function placeDefaults() {
+    cards.forEach(function (c) {
+      c.style.left = (parseInt(c.dataset.x, 10) + ORIGIN_X) + "px";
+      c.style.top = (parseInt(c.dataset.y, 10) + ORIGIN_Y) + "px";
+    });
+  }
+
+  function placeStored() {
+    var pos = load(KEY_POS);
+    if (!pos) return false;
+    var applied = false;
+    cards.forEach(function (c) {
+      var p = pos[c.dataset.id];
+      if (p && typeof p.x === "number" && typeof p.y === "number") {
+        c.style.left = p.x + "px";
+        c.style.top = p.y + "px";
+        applied = true;
+      }
+    });
+    return applied;
+  }
+
+  function savePositions() {
+    var pos = {};
+    cards.forEach(function (c) { pos[c.dataset.id] = { x: c.offsetLeft, y: c.offsetTop }; });
+    save(KEY_POS, pos);
+  }
+
+  placeDefaults();
+  placeStored();
+
+  /* ---------- wires ---------- */
+
+  var NS = "http://www.w3.org/2000/svg";
+  var wires = EDGES.map(function (e) {
+    var path = document.createElementNS(NS, "path");
+    path.setAttribute("class", "wire");
+    path.setAttribute("data-rel", e.rel);
+    path.setAttribute("marker-end", "url(#ah-" + e.rel + ")");
+    wireLayer.appendChild(path);
+
+    var text = document.createElementNS(NS, "text");
+    text.setAttribute("class", "wlabel");
+    text.textContent = e.label;
+    labelLayer.appendChild(text);
+
+    return { edge: e, path: path, text: text };
+  });
+
+  function box(el) {
+    return { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+  }
+
+  /* ---------- entry-point marker ---------- */
+
+  var entryLayer = document.getElementById("entry-layer");
+  var entryCard = world.querySelector(".card[data-entry]");
+  var entryPath = null, entryText = null;
+
+  if (entryCard) {
+    entryPath = document.createElementNS(NS, "path");
+    entryPath.setAttribute("class", "entry-arrow");
+    entryPath.setAttribute("marker-end", "url(#ah-entry)");
+    entryText = document.createElementNS(NS, "text");
+    entryText.setAttribute("class", "entry-label");
+    entryText.textContent = "ENTRY POINT";
+    entryLayer.appendChild(entryPath);
+    entryLayer.appendChild(entryText);
+  }
+
+  /* Comes in from open ground above the card and lands on its top edge, so it
+     reads as something arriving from outside the module rather than one more
+     wire inside it. Re-run on every draw so it follows the card when dragged. */
+  function drawEntry() {
+    if (!entryCard) return;
+    var b = box(entryCard);
+    var tipX = b.x + Math.min(130, b.w * 0.4);
+    var tipY = b.y - 11;
+    var startX = tipX - 116;
+    var startY = tipY - 148;
+    entryPath.setAttribute("d",
+      "M " + startX + " " + startY +
+      " C " + (startX + 6) + " " + (startY + 78) +
+      " " + (tipX - 66) + " " + (tipY - 86) +
+      " " + tipX + " " + tipY);
+    entryText.setAttribute("x", startX - 2);
+    entryText.setAttribute("y", startY - 15);
+  }
+
+  function geometry(a, b) {
+    var acx = a.x + a.w / 2, acy = a.y + a.h / 2;
+    var bcx = b.x + b.w / 2, bcy = b.y + b.h / 2;
+    var dx = bcx - acx, dy = bcy - acy;
+    var p0, p1, c0, c1, off;
+
+    if (Math.abs(dx) > Math.abs(dy) * 0.75) {
+      if (dx >= 0) {
+        p0 = { x: a.x + a.w, y: acy };
+        p1 = { x: b.x - 8, y: bcy };
+      } else {
+        p0 = { x: a.x, y: acy };
+        p1 = { x: b.x + b.w + 8, y: bcy };
+      }
+      off = Math.min(200, Math.max(50, Math.abs(p1.x - p0.x) * 0.55));
+      var sign = dx >= 0 ? 1 : -1;
+      c0 = { x: p0.x + off * sign, y: p0.y };
+      c1 = { x: p1.x - off * sign, y: p1.y };
+    } else {
+      if (dy >= 0) {
+        p0 = { x: acx, y: a.y + a.h };
+        p1 = { x: bcx, y: b.y - 8 };
+      } else {
+        p0 = { x: acx, y: a.y };
+        p1 = { x: bcx, y: b.y + b.h + 8 };
+      }
+      off = Math.min(160, Math.max(40, Math.abs(p1.y - p0.y) * 0.55));
+      var vsign = dy >= 0 ? 1 : -1;
+      c0 = { x: p0.x, y: p0.y + off * vsign };
+      c1 = { x: p1.x, y: p1.y - off * vsign };
+    }
+    return { p0: p0, p1: p1, c0: c0, c1: c1 };
+  }
+
+  function drawWires() {
+    ensureExtent();
+    drawEntry();
+    wires.forEach(function (w) {
+      var a = byId[w.edge.from], b = byId[w.edge.to];
+      if (!a || !b) return;
+      var g = geometry(box(a), box(b));
+      w.path.setAttribute("d",
+        "M " + g.p0.x + " " + g.p0.y +
+        " C " + g.c0.x + " " + g.c0.y +
+        " " + g.c1.x + " " + g.c1.y +
+        " " + g.p1.x + " " + g.p1.y);
+      var mx = (g.p0.x + 3 * g.c0.x + 3 * g.c1.x + g.p1.x) / 8;
+      var my = (g.p0.y + 3 * g.c0.y + 3 * g.c1.y + g.p1.y) / 8;
+      w.text.setAttribute("x", mx);
+      w.text.setAttribute("y", my - 5);
+    });
+  }
+
+  /* ---------- focus ---------- */
+
+  var pinned = null;
+  var dragging = false;
+
+  function focusOn(id) {
+    if (!id) {
+      stage.classList.remove("focused");
+      cards.forEach(function (c) { c.classList.remove("on", "hot"); });
+      wires.forEach(function (w) { w.path.classList.remove("on"); w.text.classList.remove("on"); });
+      return;
+    }
+    stage.classList.add("focused");
+    var neighbours = {};
+    neighbours[id] = true;
+    wires.forEach(function (w) {
+      var hit = w.edge.from === id || w.edge.to === id;
+      w.path.classList.toggle("on", hit);
+      w.text.classList.toggle("on", hit);
+      if (hit) { neighbours[w.edge.from] = true; neighbours[w.edge.to] = true; }
+    });
+    cards.forEach(function (c) {
+      c.classList.toggle("on", !!neighbours[c.dataset.id]);
+      c.classList.toggle("hot", c.dataset.id === id);
+    });
+  }
+
+  function hover(id) { if (!pinned && !dragging) focusOn(id); }
+
+  cards.forEach(function (c) {
+    c.addEventListener("mouseenter", function () { hover(c.dataset.id); });
+    c.addEventListener("mouseleave", function () { hover(null); });
+    /* Keyboard focus highlights; a pointer press does not — otherwise grabbing
+       a card to drag it would dim the rest of the map out from under you. */
+    c.addEventListener("focus", function () {
+      var kb = true;
+      try { kb = c.matches(":focus-visible"); } catch (e) { /* older engines */ }
+      if (kb) hover(c.dataset.id);
+    });
+    c.addEventListener("blur", function () { hover(null); });
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape") { pinned = null; focusOn(null); }
+  });
+
+  /* ---------- view transform ---------- */
+
+  var view = load(KEY_VIEW) || null;
+  if (!view || typeof view.k !== "number") view = { x: 0, y: 0, k: 1 };
+
+  function applyView() {
+    world.style.transform = "translate(" + view.x + "px," + view.y + "px) scale(" + view.k + ")";
+  }
+
+  /* Fit the cards, not the canvas — most of the canvas is deliberately empty
+     table, and fitting all of it would shrink the cards to nothing. */
+  function contentBounds() {
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    cards.concat(bandEls).forEach(function (c) {
+      minX = Math.min(minX, c.offsetLeft);
+      minY = Math.min(minY, c.offsetTop);
+      maxX = Math.max(maxX, c.offsetLeft + c.offsetWidth);
+      maxY = Math.max(maxY, c.offsetTop + c.offsetHeight);
+    });
+    if (!isFinite(minX)) return { x: 0, y: 0, w: CANVAS_W, h: CANVAS_H };
+    /* The entry arrow reaches ~190px above its card; keep it in frame. */
+    if (entryCard) {
+      minX = Math.min(minX, entryCard.offsetLeft - 24);
+      minY = Math.min(minY, entryCard.offsetTop - 195);
+    }
+    return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+  }
+
+  function fit() {
+    var r = stage.getBoundingClientRect();
+    var b = contentBounds();
+    var pad = 72;
+    var k = Math.min((r.width - pad) / b.w, (r.height - pad) / b.h, 1);
+    k = Math.max(k, 0.2);
+    view.k = k;
+    view.x = (r.width - b.w * k) / 2 - b.x * k;
+    view.y = (r.height - b.h * k) / 2 - b.y * k;
+    applyView();
+    save(KEY_VIEW, view);
+  }
+
+  if (!load(KEY_VIEW)) fit(); else applyView();
+
+  /* ---------- panning ---------- */
+
+  var pan = null;
+
+  stage.addEventListener("pointerdown", function (ev) {
+    if (ev.target.closest(".card")) return;
+    pan = { px: ev.clientX, py: ev.clientY, vx: view.x, vy: view.y, id: ev.pointerId };
+    stage.classList.add("panning");
+    stage.setPointerCapture(ev.pointerId);
+    if (pinned) { pinned = null; focusOn(null); }
+  });
+
+  stage.addEventListener("pointermove", function (ev) {
+    if (!pan || ev.pointerId !== pan.id) return;
+    view.x = pan.vx + (ev.clientX - pan.px);
+    view.y = pan.vy + (ev.clientY - pan.py);
+    applyView();
+  });
+
+  function endPan(ev) {
+    if (!pan || ev.pointerId !== pan.id) return;
+    pan = null;
+    stage.classList.remove("panning");
+    save(KEY_VIEW, view);
+  }
+  stage.addEventListener("pointerup", endPan);
+  stage.addEventListener("pointercancel", endPan);
+
+  stage.addEventListener("wheel", function (ev) {
+    ev.preventDefault();
+    var r = stage.getBoundingClientRect();
+    var mx = ev.clientX - r.left, my = ev.clientY - r.top;
+    var factor = Math.exp(-ev.deltaY * 0.0015);
+    var next = Math.min(1.8, Math.max(0.28, view.k * factor));
+    var ratio = next / view.k;
+    view.x = mx - (mx - view.x) * ratio;
+    view.y = my - (my - view.y) * ratio;
+    view.k = next;
+    applyView();
+    save(KEY_VIEW, view);
+  }, { passive: false });
+
+  /* ---------- card dragging ---------- */
+
+  var zTop = 10;
+
+  cards.forEach(function (card) {
+    var drag = null;
+
+    card.addEventListener("pointerdown", function (ev) {
+      ev.stopPropagation();
+      drag = {
+        id: ev.pointerId,
+        px: ev.clientX, py: ev.clientY,
+        ox: card.offsetLeft, oy: card.offsetTop,
+        moved: false
+      };
+      zTop += 1;
+      card.style.zIndex = zTop;
+      card.setPointerCapture(ev.pointerId);
+    });
+
+    card.addEventListener("pointermove", function (ev) {
+      if (!drag || ev.pointerId !== drag.id) return;
+      var dx = (ev.clientX - drag.px) / view.k;
+      var dy = (ev.clientY - drag.py) / view.k;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 3) {
+        drag.moved = true;
+        dragging = true;
+        stage.classList.add("dragging");
+      }
+      if (!drag.moved) return;
+      /* Clamp at the top-left: the SVG viewport starts at 0,0, so a card in
+         negative space would have its wires clipped. The far edges grow
+         instead of clamping — see ensureExtent. */
+      card.style.left = Math.max(0, Math.round(drag.ox + dx)) + "px";
+      card.style.top = Math.max(0, Math.round(drag.oy + dy)) + "px";
+      drawWires();
+    });
+
+    function endDrag(ev) {
+      if (!drag || ev.pointerId !== drag.id) return;
+      if (drag.moved) {
+        savePositions();
+        dragging = false;
+        stage.classList.remove("dragging");
+        focusOn(pinned);
+      } else {
+        pinned = pinned === card.dataset.id ? null : card.dataset.id;
+        focusOn(pinned);
+      }
+      drag = null;
+    }
+    card.addEventListener("pointerup", endDrag);
+    card.addEventListener("pointercancel", endDrag);
+
+    card.addEventListener("keydown", function (ev) {
+      var step = ev.shiftKey ? 40 : 8;
+      var moved = true;
+      if (ev.key === "ArrowLeft") card.style.left = Math.max(0, card.offsetLeft - step) + "px";
+      else if (ev.key === "ArrowRight") card.style.left = (card.offsetLeft + step) + "px";
+      else if (ev.key === "ArrowUp") card.style.top = Math.max(0, card.offsetTop - step) + "px";
+      else if (ev.key === "ArrowDown") card.style.top = (card.offsetTop + step) + "px";
+      else if (ev.key === "Enter" || ev.key === " ") {
+        pinned = pinned === card.dataset.id ? null : card.dataset.id;
+        focusOn(pinned);
+        moved = false;
+      } else moved = false;
+      if (moved) { ev.preventDefault(); drawWires(); savePositions(); }
+    });
+  });
+
+  /* ---------- rail index ---------- */
+
+  var index = document.getElementById("index");
+
+  function indexEntry(c) {
+    var li = document.createElement("li");
+    var btn = document.createElement("button");
+    btn.type = "button";
+    var dot = document.createElement("span");
+    dot.className = "dot";
+    dot.dataset.kind = c.dataset.kind;
+    var nm = document.createElement("span");
+    nm.className = "nm";
+    nm.textContent = c.querySelector(".cls").textContent;
+    btn.appendChild(dot);
+    btn.appendChild(nm);
+    btn.addEventListener("mouseenter", function () { if (!pinned) focusOn(c.dataset.id); });
+    btn.addEventListener("mouseleave", function () { if (!pinned) focusOn(null); });
+    btn.addEventListener("click", function () {
+      pinned = pinned === c.dataset.id ? null : c.dataset.id;
+      focusOn(pinned);
+      if (pinned) centre(c);
+    });
+    li.appendChild(btn);
+    return li;
+  }
+
+  BANDS.forEach(function (b) {
+    var head = document.createElement("li");
+    var h = document.createElement("span");
+    h.className = "grp";
+    h.dataset.layer = b.layer;
+    h.textContent = b.label;
+    head.appendChild(h);
+    index.appendChild(head);
+
+    cards.filter(function (c) { return c.dataset.layer === b.layer; })
+      .forEach(function (c) { index.appendChild(indexEntry(c)); });
+  });
+
+  function centre(card) {
+    var r = stage.getBoundingClientRect();
+    view.x = r.width / 2 - (card.offsetLeft + card.offsetWidth / 2) * view.k;
+    view.y = r.height / 2 - (card.offsetTop + card.offsetHeight / 2) * view.k;
+    applyView();
+    save(KEY_VIEW, view);
+  }
+
+  /* ---------- tools ---------- */
+
+  document.getElementById("fit").addEventListener("click", fit);
+  document.getElementById("reset").addEventListener("click", function () {
+    drop(KEY_POS);
+    drop(KEY_VIEW);
+    placeDefaults();
+    cards.forEach(function (c) { c.style.zIndex = ""; });
+    zTop = 10;
+    pinned = null;
+    focusOn(null);
+    drawWires();
+    fit();
+  });
+
+  window.addEventListener("resize", drawWires);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(drawWires);
+  }
+  drawWires();
+})();
+</script>

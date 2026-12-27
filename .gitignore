@@ -1,0 +1,12 @@
+# MCP config may contain secrets (API tokens)
+.mcp.json
+
+# Obsolete Claude project state must not be reintroduced.
+.claude/
+
+# Machine-local Codex overrides and credentials stay outside version control.
+.codex/*.local.toml
+.codex/secrets/
+
+# Python validation helpers.
+__pycache__/

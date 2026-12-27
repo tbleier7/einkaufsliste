@@ -1,0 +1,2 @@
+ALTER TABLE shopping_lists
+  ADD COLUMN IF NOT EXISTS is_recipe BOOLEAN NOT NULL DEFAULT false;

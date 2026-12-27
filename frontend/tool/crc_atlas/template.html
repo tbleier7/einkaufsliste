@@ -1,0 +1,1261 @@
+<title>CRC Onion Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+
+<style>
+:root {
+  --ground:      #E9ECF1;
+  --ground-dot:  #C4CBD7;
+  --surface:     #FCFDFE;
+  --surface-2:   #EFF2F7;
+  --line:        #C6CEDA;
+  --line-soft:   #DDE2EB;
+  --ink:         #171D28;
+  --muted:       #6A7488;
+  --accent:      #2C5AA6;
+  --accent-soft: #DBE5F5;
+  --ext:         #5A6473;
+  --wire:        #7E8AA0;
+  --bad:         #C3382B;
+  --bad-soft:    #F7DEDA;
+
+  --ring0: #2C5AA6;
+  --ring1: #3E7C8C;
+  --ring2: #7A7A2A;
+  --ring3: #A8681A;
+  --ring4: #8C4A6B;
+
+  /* A proposal's three words. Green is kept for "new" and nothing else. */
+  --new: #2F7D52;  --new-soft: rgba(47,125,82,.12);
+  --chg: #1F63C4;  --chg-soft: rgba(31,99,196,.12);
+  --del: #B0392C;  --del-soft: rgba(176,57,44,.11);
+
+  --shadow:    0 1px 1px rgba(23,29,40,.05), 0 6px 16px -8px rgba(23,29,40,.28);
+  --shadow-up: 0 2px 4px rgba(23,29,40,.08), 0 18px 36px -14px rgba(23,29,40,.42);
+
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --f-cond: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+  --f-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --rail-w: 320px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0F131A; --ground-dot: #262E3B; --surface: #1A202B;
+    --surface-2: #232A37; --line: #313A4A; --line-soft: #262E3B;
+    --ink: #E3E8F1; --muted: #8A94A6; --accent: #7FA6E8; --accent-soft: #1E2C44;
+    --ext: #97A1B2; --wire: #6E7A8E; --bad: #F3705C; --bad-soft: #3A1F1B;
+    --ring0: #7FA6E8; --ring1: #6FB2C4; --ring2: #C2BE63; --ring3: #D6A052; --ring4: #D48BA9;
+    --new: #6FD49A; --new-soft: rgba(111,212,154,.14);
+    --chg: #8FB6F0; --chg-soft: rgba(143,182,240,.14);
+    --del: #F3877A; --del-soft: rgba(243,135,122,.13);
+    --shadow: 0 1px 1px rgba(0,0,0,.4), 0 6px 16px -8px rgba(0,0,0,.7);
+    --shadow-up: 0 2px 4px rgba(0,0,0,.5), 0 18px 36px -14px rgba(0,0,0,.85);
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #0F131A; --ground-dot: #262E3B; --surface: #1A202B;
+  --surface-2: #232A37; --line: #313A4A; --line-soft: #262E3B;
+  --ink: #E3E8F1; --muted: #8A94A6; --accent: #7FA6E8; --accent-soft: #1E2C44;
+  --ext: #97A1B2; --wire: #6E7A8E; --bad: #F3705C; --bad-soft: #3A1F1B;
+  --ring0: #7FA6E8; --ring1: #6FB2C4; --ring2: #C2BE63; --ring3: #D6A052; --ring4: #D48BA9;
+  --new: #6FD49A; --new-soft: rgba(111,212,154,.14);
+  --chg: #8FB6F0; --chg-soft: rgba(143,182,240,.14);
+  --del: #F3877A; --del-soft: rgba(243,135,122,.13);
+  --shadow: 0 1px 1px rgba(0,0,0,.4), 0 6px 16px -8px rgba(0,0,0,.7);
+  --shadow-up: 0 2px 4px rgba(0,0,0,.5), 0 18px 36px -14px rgba(0,0,0,.85);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0; height: 100vh; overflow: hidden;
+  font-family: var(--f-sans); background: var(--ground); color: var(--ink);
+  display: grid; grid-template-columns: var(--rail-w) 1fr;
+}
+
+/* ── rail ─────────────────────────────────────────────────────────── */
+
+#rail { border-right: 1px solid var(--line); background: var(--surface);
+  display: flex; flex-direction: column; min-height: 0; z-index: 5; }
+.rail-head { padding: 20px 22px 16px; border-bottom: 1px solid var(--line-soft); }
+.eyebrow { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .13em;
+  text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--f-cond); font-size: 25px; margin: 7px 0 8px; letter-spacing: -.01em; }
+.summary { font-size: 12.5px; line-height: 1.55; color: var(--muted); margin: 0; }
+
+.verdict { margin-top: 12px; padding: 9px 11px; border-radius: 7px;
+  font-size: 12.5px; line-height: 1.5; border: 1px solid; }
+.verdict.ok  { border-color: var(--line); background: var(--surface-2); color: var(--muted); }
+.verdict.bad { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); font-weight: 500; }
+
+.rail-scroll { overflow-y: auto; flex: 1; min-height: 0; padding: 4px 22px 24px; }
+section.block { padding: 16px 0 8px; border-bottom: 1px solid var(--line-soft); }
+section.block:last-child { border-bottom: 0; }
+.block h2 { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .13em;
+  text-transform: uppercase; color: var(--muted); margin: 0 0 11px; font-weight: 600; }
+
+#search { width: 100%; font: 500 13px var(--f-sans); padding: 8px 11px;
+  border: 1px solid var(--line); border-radius: 7px; background: var(--surface-2); color: var(--ink); }
+#search:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+
+.toggle { display: flex; align-items: center; gap: 9px; padding: 5px 0;
+  font-size: 12.5px; cursor: pointer; user-select: none; }
+.toggle input { accent-color: var(--accent); margin: 0; cursor: pointer; }
+.toggle .count { margin-left: auto; font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+.toggle .pip { width: 10px; height: 10px; border-radius: 3px; flex: none; border: 2px solid; }
+.pip.r0 { border-color: var(--ring0); } .pip.r1 { border-color: var(--ring1); }
+.pip.r2 { border-color: var(--ring2); } .pip.r3 { border-color: var(--ring3); }
+.pip.r4 { border-color: var(--ring4); } .pip.out { border-color: var(--muted); }
+.pip.added { border-color: var(--new); background: var(--new-soft); }
+.pip.changed { border-color: var(--chg); background: var(--chg-soft); }
+.pip.removed { border-color: var(--del); border-style: dashed; }
+.toggle .sw { position: relative; width: 24px; flex: none; border-top: 2px solid var(--wire); }
+.toggle .sw::after { content: ''; position: absolute; right: -2px; top: -4px;
+  border: 4px solid transparent; border-left: 7px solid var(--wire); border-right: 0; }
+.toggle .sw.bad { border-top: 2.5px solid var(--bad); }
+.toggle .sw.bad::after { border-left-color: var(--bad); }
+
+.btn-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 9px; }
+button.ghost { font: 500 12px var(--f-sans); padding: 6px 11px; border: 1px solid var(--line);
+  background: var(--surface-2); color: var(--ink); border-radius: 6px; cursor: pointer; }
+button.ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+.seg { display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.seg button { flex: 1; display: flex; align-items: baseline; justify-content: center; gap: 6px;
+  font: 600 12.5px var(--f-sans); padding: 7px 8px; border: 0; border-left: 1px solid var(--line);
+  background: var(--surface-2); color: var(--muted); cursor: pointer; }
+.seg button:first-child { border-left: 0; }
+.seg button span { font-family: var(--f-mono); font-size: 10px; font-weight: 400; opacity: .8; }
+.seg button:hover { color: var(--ink); }
+.seg button.on { background: var(--accent); color: var(--surface); }
+/* Where the reader is when a folder is open: the path back up, and the way. */
+.crumb { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 12.5px; }
+.crumb[hidden] { display: none; }
+.crumb b { font-family: var(--f-mono); font-weight: 600; }
+.crumb button { margin-left: auto; }
+
+#inspector[hidden] { display: none !important; }
+.ins-name { font-family: var(--f-cond); font-size: 18px; margin: 0 0 3px; }
+.ins-file { font-family: var(--f-mono); font-size: 10.5px; color: var(--muted);
+  word-break: break-all; margin-bottom: 10px; }
+.ins-desc { font-size: 12.5px; line-height: 1.6; margin: 0 0 14px; }
+.ins-group { margin-bottom: 13px; }
+.ins-group h3 { font-family: var(--f-mono); font-size: 10px; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+.ins-link { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px;
+  padding: 3px 0; cursor: pointer; }
+.ins-link:hover { color: var(--accent); }
+.ins-link.bad { color: var(--bad); }
+.ins-link .kind { font-family: var(--f-mono); font-size: 10px; color: var(--muted);
+  flex: none; width: 78px; text-align: right; }
+.ins-link .kind.st-added { color: var(--new); } .ins-link .kind.st-changed { color: var(--chg); }
+.ins-link .kind.st-removed { color: var(--del); }
+.ins-link.st-removed > span:last-child { text-decoration: line-through; color: var(--muted); }
+.ins-st { display: inline-block; font-family: var(--f-mono); font-size: 10px; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--surface); border-radius: 3px; padding: 2px 7px; margin: 0 0 10px; }
+.ins-st[data-st="added"] { background: var(--new); } .ins-st[data-st="changed"] { background: var(--chg); }
+.ins-st[data-st="removed"] { background: var(--del); }
+/* What the code still says, beside what the proposal says instead. */
+.ins-was { border-left: 2px solid var(--line); padding: 2px 0 2px 10px; margin: 0 0 14px;
+  font-size: 12px; line-height: 1.55; color: var(--muted); }
+.ins-was div + div { margin-top: 5px; }
+.ins-was b { font-family: var(--f-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+  font-weight: 600; margin-right: 6px; }
+.ins-empty { font-size: 12px; color: var(--muted); font-style: italic; }
+.chip { display: inline-block; font-family: var(--f-mono); font-size: 10.5px;
+  background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 4px;
+  padding: 1px 5px; margin: 0 3px 3px 0; color: var(--muted); }
+
+/* ── canvas ────────────────────────────────────────────────────────── */
+
+#viewport { position: relative; overflow: hidden; cursor: grab;
+  background: radial-gradient(circle at 1px 1px, var(--ground-dot) 1px, transparent 0) 0 0 / 26px 26px; }
+#viewport.panning { cursor: grabbing; }
+#stage { position: absolute; transform-origin: 0 0; will-change: transform; }
+
+.ring { position: absolute; border: 1.5px solid; border-radius: 18px; pointer-events: none; }
+.ring.r0 { border-color: var(--ring0); background: color-mix(in srgb, var(--ring0) 7%, transparent); }
+.ring.r1 { border-color: var(--ring1); }
+.ring.r2 { border-color: var(--ring2); }
+.ring.r3 { border-color: var(--ring3); }
+.ring.r4 { border-color: var(--ring4); }
+/* A ring nothing lives in is still a real depth in the architecture, so it is
+   drawn — dashed, to say the layer is a place rather than a population. */
+.ring.empty { border-style: dashed; }
+.ring-l { position: absolute; top: 10px; left: 18px; pointer-events: none; white-space: nowrap; }
+.ring-l b { font-family: var(--f-cond); font-size: 15px; font-weight: 600; }
+.ring-l span { font-family: var(--f-mono); font-size: 10.5px; color: var(--muted); margin-left: 11px; }
+.ring-l.r0 b { color: var(--ring0); } .ring-l.r1 b { color: var(--ring1); }
+.ring-l.r2 b { color: var(--ring2); } .ring-l.r3 b { color: var(--ring3); }
+.ring-l.r4 b { color: var(--ring4); }
+.ring-l .empty { color: var(--muted); font-style: italic; }
+
+.grp { position: absolute; border: 1px solid var(--line); border-radius: 13px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent); pointer-events: none;
+  transition: opacity .16s; }
+/* A file whose classes land in different rings cannot have one box, so it gets
+   one per ring. Dashed, to say the boundary carries on somewhere off this one. */
+.grp.split { border-style: dashed; }
+.grp-l { position: absolute; pointer-events: none; font-family: var(--f-mono);
+  font-size: 9px; line-height: 11px; letter-spacing: .06em;
+  color: var(--muted); white-space: nowrap; background: var(--ground);
+  padding: 0 5px; border-radius: 3px; transition: opacity .16s; }
+body.focusing .grp, body.focusing .grp-l { opacity: .2; }
+.grp.on, .grp-l.on { opacity: 1; }
+
+.slab { position: absolute; border: 1px dashed var(--line); border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 2.5%, transparent); pointer-events: none; }
+.slab-l { position: absolute; top: 10px; left: 18px; pointer-events: none; }
+.slab-l b { font-family: var(--f-cond); font-size: 15px; color: var(--muted); }
+.slab-l span { font-family: var(--f-mono); font-size: 10.5px; color: var(--muted); margin-left: 11px; }
+
+#wires { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+/* Scoped to the wire group, not to every path under #wires: an arrowhead is a
+   path too, and it lives inside a <marker>. It takes its colour and its
+   strength from the wire carrying it, so it fades and lights up along with it. */
+#wire-paths > path { fill: none; stroke-linecap: round; stroke: var(--wire); stroke-width: 1.3;
+  opacity: .55; transition: opacity .16s, stroke-width .16s; }
+#wire-paths > path.lateral { stroke-dasharray: 4 4; opacity: .4; }
+/* Under a proposal a wire says whether it is new, gone or carrying something
+   different. Red stays red: the id selector below outranks these, so a wire
+   pointing the wrong way keeps the one colour the onion reserves, and only
+   the dash says it is on its way out. */
+body.proposal-on #wire-paths > path.added   { stroke: var(--new); stroke-width: 1.8; opacity: .9; stroke-dasharray: none; }
+body.proposal-on #wire-paths > path.changed { stroke: var(--chg); opacity: .75; }
+body.proposal-on #wire-paths > path.removed { stroke: var(--del); stroke-dasharray: 2 6; opacity: .7; }
+#wire-paths > path.outward { stroke: var(--bad); stroke-width: 2.4; opacity: 1; }
+#wire-paths > path.hot { stroke-width: 2.6; opacity: 1; stroke-dasharray: none; }
+#wire-paths > path.outward.hot { stroke-width: 3.4; }
+body.proposal-on #wire-paths > path.removed.hot { stroke-dasharray: 2 6; }
+#wires marker path { fill: context-stroke; stroke: none; }
+#wires text { font-family: var(--f-mono); font-size: 10px; fill: var(--muted);
+  text-anchor: middle; paint-order: stroke; stroke: var(--ground); stroke-width: 3.5px;
+  stroke-linejoin: round; opacity: 0; transition: opacity .16s; }
+#wires text.hot { opacity: 1; fill: var(--ink); }
+#wires text.always { opacity: 1; fill: var(--bad); font-weight: 600; }
+body.proposal-on #wires text.removed.hot { text-decoration: line-through; }
+body.proposal-on #wires text.added.hot { fill: var(--new); }
+
+.card { position: absolute; background: var(--surface); border: 1px solid var(--line);
+  border-left-width: 3px; border-radius: 9px; box-shadow: var(--shadow); overflow: hidden;
+  display: flex; flex-direction: column; user-select: none;
+  transition: box-shadow .16s, opacity .16s, border-color .16s; }
+.card.r0 { border-left-color: var(--ring0); } .card.r1 { border-left-color: var(--ring1); }
+.card.r2 { border-left-color: var(--ring2); } .card.r3 { border-left-color: var(--ring3); }
+.card.r4 { border-left-color: var(--ring4); } .card.out { border-left-color: var(--muted); }
+/* Under a proposal a card says how it differs from the code. The three open
+   sides take the colour; the left edge stays the ring's, because where a card
+   sits is not what changed — unless it moved, and then the ring is the news.
+   A removed card is dashed and struck through: a thing that will not be there.
+   Switching the proposal off strips all of this and moves nothing. */
+body.proposal-on .card[data-st="added"] { border-top-color: var(--new); border-right-color: var(--new); border-bottom-color: var(--new); }
+body.proposal-on .card[data-st="changed"] { border-top-color: var(--chg); border-right-color: var(--chg); border-bottom-color: var(--chg); }
+body.proposal-on .card[data-st="removed"] { border-top-color: var(--del); border-right-color: var(--del); border-bottom-color: var(--del);
+  border-top-style: dashed; border-right-style: dashed; border-bottom-style: dashed; }
+body.proposal-on .card[data-st="removed"] .nm { text-decoration: line-through; color: var(--del); }
+body.proposal-on .card[data-st="removed"] .card-desc,
+body.proposal-on .card[data-st="removed"] .card-super,
+body.proposal-on .card[data-st="removed"] .card-foot { opacity: .5; }
+.st { display: none; flex: none; font-family: var(--f-mono); font-size: 8.5px; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--surface); border-radius: 3px; padding: 1px 4px; }
+body.proposal-on .st { display: inline-block; }
+.st[data-st="added"] { background: var(--new); } .st[data-st="changed"] { background: var(--chg); }
+.st[data-st="removed"] { background: var(--del); }
+.card.dragging { box-shadow: var(--shadow-up); z-index: 40; transition: none; }
+.card.sel { border-color: var(--accent); box-shadow: var(--shadow-up); }
+.card.breach { border-color: var(--bad); }
+
+.card-head { display: flex; align-items: baseline; gap: 7px; padding: 8px 10px 6px;
+  border-bottom: 1px solid var(--line-soft); cursor: grab; flex: none; }
+.card-head:active { cursor: grabbing; }
+.card-head .nm { font-family: var(--f-mono); font-weight: 600; font-size: 12.5px;
+  letter-spacing: -.01em; line-height: 1.3; word-break: break-word; }
+.card.priv .nm { color: var(--muted); }
+.badge { margin-left: auto; flex: none; font-family: var(--f-mono); font-size: 8.5px;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+  background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 3px; padding: 1px 4px; }
+.card[data-badge="entity"] .badge { color: var(--ring0); background: var(--accent-soft); border-color: transparent; }
+/* A folder module is a black box: one card standing for a whole subfolder of
+   the core, showing only what the folder exports. Its head is tinted and its
+   frame doubled, so it reads as a block rather than as one more file. */
+.card[data-kind="folder"] { border-width: 2px; border-left-width: 4px; }
+.card[data-kind="folder"] .card-head { background: color-mix(in srgb, var(--ring0) 8%, transparent); }
+.card[data-kind="folder"] .nm::after { content: '/'; color: var(--muted); font-weight: 400; }
+/* A card that stands for a view of its own can be opened; the chip says so. */
+.open { flex: none; font-family: var(--f-mono); font-size: 8.5px; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--accent); background: var(--accent-soft);
+  border: 1px solid transparent; border-radius: 3px; padding: 1px 4px; }
+.card.openable:hover .open { background: var(--accent); color: var(--surface); }
+.card-super { font-family: var(--f-mono); font-size: 9.5px; color: var(--ext);
+  padding: 5px 10px 0; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }
+.card-desc { font-size: 11.5px; line-height: 1.45; padding: 5px 10px 0; flex: 1;
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.card-foot { font-family: var(--f-mono); font-size: 9px; color: var(--muted);
+  padding: 5px 10px 7px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+body.focusing .card:not(.on) { opacity: .14; }
+body.focusing #wire-paths > path:not(.hot) { opacity: .05; }
+body.filtering .card.miss { opacity: .1; }
+.card.gone { display: none; }
+
+#zoom { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 6px; z-index: 20; }
+#zoom button { width: 30px; height: 30px; font: 500 14px var(--f-mono); border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); border-radius: 6px; cursor: pointer; }
+#zoom button.wide { width: auto; padding: 0 10px; font-size: 11px; }
+#zoom button:hover { border-color: var(--accent); color: var(--accent); }
+#hint { position: absolute; left: 16px; bottom: 16px; z-index: 20; font-family: var(--f-mono);
+  font-size: 10.5px; color: var(--muted); background: color-mix(in srgb, var(--ground) 82%, transparent);
+  padding: 5px 9px; border-radius: 5px; pointer-events: none; }
+
+@media (max-width: 900px) {
+  body { grid-template-columns: 1fr; grid-template-rows: 46vh 1fr; }
+  #rail { border-right: 0; border-bottom: 1px solid var(--line); }
+}
+</style>
+
+<div id="rail">
+  <div class="rail-head">
+    <div class="eyebrow">Einkaufsliste · generated</div>
+    <h1>CRC Onion Atlas</h1>
+    <p class="summary">{{SUMMARY}}</p>
+    <div class="verdict" id="verdict">{{VERDICT}}</div>
+  </div>
+
+  <div class="rail-scroll">
+    <section class="block">
+      <h2>Granularity</h2>
+      <div class="seg" id="grain"></div>
+      <div class="crumb" id="crumb" hidden>
+        <span class="eyebrow">inside</span><b id="crumb-name"></b>
+        <button class="ghost" id="btn-up" title="Esc, or double-click the background">↑ Close</button>
+      </div>
+      <p class="summary" id="grain-blurb" style="margin-top:9px"></p>
+    </section>
+
+    <section class="block">
+      <h2>Find</h2>
+      <input id="search" type="search" placeholder="class, responsibility, file…" autocomplete="off">
+      <div class="btn-row">
+        <button class="ghost" id="btn-fit">Fit</button>
+        <button class="ghost" id="btn-core">Core</button>
+        <button class="ghost" id="btn-theme">Theme</button>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>The dependency rule</h2>
+      <div id="flows"></div>
+      <div id="breaches"></div>
+    </section>
+
+    <section class="block" id="proposal" hidden>
+      <h2>The proposal</h2>
+      <p class="summary" id="proposal-intro"></p>
+      <p class="summary" id="proposal-source" style="margin-top:7px;font-family:var(--f-mono);font-size:10.5px;word-break:break-all"></p>
+      <label class="toggle" style="margin-top:10px">
+        <input type="checkbox" id="proposal-on" checked>
+        <span>Show the proposal</span>
+      </label>
+      <div id="proposal-legend"></div>
+      <p class="summary" style="margin-top:9px">
+        Switching it off strips the colour and hides what does not exist yet.
+        Nothing moves: the canvas is laid out once, as the change would leave it.
+      </p>
+      <div id="proposal-changes"></div>
+    </section>
+
+    <section class="block">
+      <h2>Rings</h2>
+      <div id="rings"></div>
+    </section>
+
+    <section class="block" id="inspector" hidden></section>
+
+    <section class="block">
+      <h2>How this is built</h2>
+      <p class="summary">
+        A card exists for every class carrying a
+        <code style="font-family:var(--f-mono);font-size:11px">&lt;description&gt;</code>
+        comment, and for every file carrying a
+        <code style="font-family:var(--f-mono);font-size:11px">&lt;module&gt;</code>
+        one — the responsibility text is that comment, verbatim.
+        <b id="gap-line"></b>
+      </p>
+      <p class="summary" style="margin-top:9px">
+        Rings come from where a class lives; wires are resolved from the
+        analyzer's element model, not from matching names. Every wire is an
+        arrow pointing from the class that depends to the class it depends on.
+        A wire is red when that arrow points away from the core — the one thing
+        an onion forbids.
+      </p>
+      <p class="summary" style="margin-top:9px">
+        At <b>module</b> grain a card is a whole file, and its responsibility
+        text is the file's own
+        <code style="font-family:var(--f-mono);font-size:11px">&lt;module&gt;</code>
+        comment — not a summary of the classes inside it. Its wires are every
+        wire those classes draw to somewhere else, merged; wires that stay
+        inside the file have nothing left to say and are dropped. A red wire
+        stays red, because merging cannot change which ring either end sits in.
+      </p>
+      <p class="summary" style="margin-top:9px">
+        A <b>subfolder of the core</b> is one card at module grain, not one
+        per file — a black box named after the folder. Its responsibility text
+        is the <code style="font-family:var(--f-mono);font-size:11px">&lt;module&gt;</code>
+        comment of its barrel, the file named after the folder; what it
+        exports is whatever the files outside its
+        <code style="font-family:var(--f-mono);font-size:11px">src/</code>
+        declare or re-export, and that alone is the surface shown. Wires
+        between two classes of the folder are dropped; every wire that crosses
+        the folder's boundary is kept, in either direction.
+      </p>
+      <p class="summary" style="margin-top:9px">
+        <b>Double-click a folder card to open it.</b> Inside, the folder is
+        its own small onion: the files under
+        <code style="font-family:var(--f-mono);font-size:11px">src/</code>
+        at the centre, the public face — the barrel and anything beside it —
+        wrapping them, and on a slab underneath only the modules that reach
+        across the folder's boundary. A wire from outside lands on the face
+        file the importer actually imports, the door it came through; one
+        that imports something under
+        <code style="font-family:var(--f-mono);font-size:11px">src/</code>
+        directly lands there and is drawn red — the one thing a black box
+        forbids. A face file's own wires into
+        <code style="font-family:var(--f-mono);font-size:11px">src/</code>
+        say what each door exports. What the folder reaches out to is not
+        judged here; the atlas already did. Press Esc, or double-click the
+        background, to close it.
+      </p>
+      <p class="summary" style="margin-top:9px">
+        At <b>class</b> grain a card is a class, not a file — Dart lets one
+        file declare several. The inner box around a run of cards is the file
+        they share, named along its top edge; a dashed one means that file's
+        classes did not all land in the same ring, so its boundary is drawn
+        once per ring. A Flutter widget and its <code
+        style="font-family:var(--f-mono);font-size:11px">State</code> are one
+        component written as two classes: they always share a file, so the file
+        box already says they belong together and the wires between the two are
+        not drawn again, though the inspector still lists them.
+      </p>
+      <p class="summary" id="how-proposal" hidden style="margin-top:9px">
+        This page draws a <b>proposal</b> over the code: a
+        <code style="font-family:var(--f-mono);font-size:11px">.proposal.yaml</code>
+        naming what a change would add, move, rename, reword or remove.
+        Green is new, blue changed, red struck through removed. Every wire is
+        judged again against the rings the proposal puts its ends in, so a red
+        wire gone dashed is a breach the change would heal, and a solid red one
+        marked new is a breach it would make. Nothing here has been
+        implemented; the atlas of what is stays in
+        <code style="font-family:var(--f-mono);font-size:11px">crc-atlas.html</code>.
+      </p>
+      <p class="summary" style="margin-top:9px">
+        Regenerate with
+        <code style="font-family:var(--f-mono);font-size:11px">dart run tool/crc_atlas.dart</code>;
+        add <code style="font-family:var(--f-mono);font-size:11px">--gate</code> to fail a build on a red wire;
+        add <code style="font-family:var(--f-mono);font-size:11px">--proposal &lt;file&gt;</code> to draw a proposed change over the code.
+      </p>
+    </section>
+  </div>
+</div>
+
+<div id="viewport">
+  <div id="stage">
+    <svg id="wires">
+      <defs>
+        <!-- The same head twice: refX 9.4 lands its tip on the wire's end,
+             refX 4.7 balances it on the vertex the curve is split at. -->
+        <marker id="ar-end" viewBox="0 0 10 10" refX="9.4" refY="5" markerWidth="9.5" markerHeight="9.5"
+                orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M0.6,1 L9.4,5 L0.6,9 Z"/>
+        </marker>
+        <marker id="ar-mid" viewBox="0 0 10 10" refX="4.7" refY="5" markerWidth="9.5" markerHeight="9.5"
+                orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M0.6,1 L9.4,5 L0.6,9 Z"/>
+        </marker>
+      </defs>
+      <g id="wire-paths"></g>
+      <g id="wire-labels"></g>
+    </svg>
+    <div id="cards"></div>
+  </div>
+  <div id="zoom">
+    <button id="z-out" title="Zoom out">−</button>
+    <button id="z-in" title="Zoom in">+</button>
+    <button id="z-100" class="wide" title="Actual size">100%</button>
+  </div>
+  <div id="hint"></div>
+</div>
+
+<script type="application/json" id="atlas-data">
+{{DATA}}
+</script>
+
+<script>
+(() => {
+'use strict';
+
+const DATA  = JSON.parse(document.getElementById('atlas-data').textContent);
+const VIEWS = DATA.views;
+const CW    = DATA.card.w;
+const CH    = DATA.card.h;
+
+// The proposal drawn over the code, if this page is one. `proposalOn` is a
+// mode rather than a filter: it survives a change of granularity, because the
+// question "with or without the change" is the same at either altitude.
+const PROPOSAL = DATA.proposal ?? null;
+let proposalOn = !!PROPOSAL;
+const ST_LABEL = { added: 'new', changed: 'changed', removed: 'removed' };
+const ST_ORDER = { added: 0, changed: 1, removed: 2 };
+
+const stage     = document.getElementById('stage');
+const cardHost  = document.getElementById('cards');
+const svg       = document.getElementById('wires');
+const gPaths    = document.getElementById('wire-paths');
+const gLabels   = document.getElementById('wire-labels');
+const viewport  = document.getElementById('viewport');
+const inspector = document.getElementById('inspector');
+
+// One granularity's worth of state. The two views are separate graphs over the
+// same code, each laid out on its own, so switching between them is a teardown
+// and a rebuild rather than a filter over one canvas.
+let VIEW, CARDS, RINGS, OUT, byId, out, inc, BREACHES, HEALED, GROUPS, PAIRS, WIRES;
+let el, pos, groupEls, wireEls, canvasW, canvasH;
+let pinned = null;
+
+const flowOn = new Set();
+const ringOn = new Set();
+
+const ringClass = c => c.ring === null || c.ring === undefined ? 'out' : 'r' + c.ring;
+const ringKey   = c => c.ring === null || c.ring === undefined ? 'out' : String(c.ring);
+// A module card stands for a whole file, a folder card for a whole folder, so a
+// line number would be a fiction — as it would be for a card the proposal added
+// or moved: the code has no line for it yet, and the page does not invent one.
+const where = c => c.kind === 'module' || c.kind === 'folder' || c.line == null
+  ? c.file : `${c.file}:${c.line}`;
+// What the surface list on a card is called: a file declares, a folder
+// exports, a class has a public surface.
+const surfaceTitle = c => c.kind === 'module' ? 'Declares'
+  : c.kind === 'folder' ? 'Exports' : 'Public surface';
+const count = n => `${n} ${n === 1 ? VIEW.noun : VIEW.plural}`;
+// A folder card at module grain stands for a view of its own — the inside of
+// the folder — and the two share an id. That is the whole test: a card can be
+// opened when a view answers to its name.
+const openable = id => VIEWS.some(v => v.id === id);
+// What a red wire is called. Inside an opened folder a wire from the slab has
+// no ring to point away from; it is red for reaching under src/ uninvited.
+const badWord = e => byId.get(e.from).ring == null ? 'reaches under src/' : 'outward';
+const ringNo = c => c.ring == null ? 'out' : c.ring;
+const neighbours = id => [
+  ...(out.get(id) ?? []).map(e => e.to),
+  ...(inc.get(id) ?? []).map(e => e.from),
+];
+
+/* ── mounting one granularity ─────────────────────────────────────── */
+
+function mount(id) {
+  VIEW  = VIEWS.find(v => v.id === id) ?? VIEWS[0];
+  CARDS = VIEW.cards;
+  RINGS = VIEW.rings;
+  OUT   = VIEW.outside;
+
+  byId = new Map(CARDS.map(c => [c.id, c]));
+  const EDGES = VIEW.links.filter(l => byId.has(l.from) && byId.has(l.to));
+
+  out = new Map();
+  inc = new Map();
+  for (const e of EDGES) {
+    if (!out.has(e.from)) out.set(e.from, []);
+    if (!inc.has(e.to)) inc.set(e.to, []);
+    out.get(e.from).push(e);
+    inc.get(e.to).push(e);
+  }
+
+  // A breach the proposal removes is judged gone: the red list is what the
+  // onion would look like afterwards, and the healed ones are listed apart.
+  BREACHES = EDGES.filter(e => e.flow === 'outward' && e.st !== 'removed');
+  HEALED   = EDGES.filter(e => e.flow === 'outward' && e.st === 'removed');
+  // Dart lets one file declare any number of classes, and at class grain every
+  // one of them gets its own card. A box puts them back inside the file they
+  // were written in; the layout keeps a file's cards in touching slots so that
+  // box stays tight. At module grain the file is the card, so there are none.
+  GROUPS = VIEW.groups ?? [];
+  // A widget and its State are one component the framework makes you write as
+  // two classes. They always share a file, so the file's box already says they
+  // belong together and the wires between them are left undrawn.
+  PAIRS = (VIEW.pairs ?? []).map(([a, b]) => ({ a, b }));
+  const inPair = new Set(PAIRS.flatMap(p => [`${p.a}>${p.b}`, `${p.b}>${p.a}`]));
+  WIRES = EDGES.filter(e => !inPair.has(`${e.from}>${e.to}`));
+
+  for (const node of stage.querySelectorAll('.ring, .ring-l, .slab, .slab-l, .grp, .grp-l')) {
+    node.remove();
+  }
+  cardHost.textContent = '';
+  gPaths.textContent = '';
+  gLabels.textContent = '';
+  pinned = null;
+  inspector.hidden = true;
+  document.body.classList.remove('focusing');
+
+  drawRings();
+  drawCards();
+  buildWires();
+  mountRail();
+  applyFilter();
+  redraw();
+  fit();
+
+  // The address names the view, so an opened folder can be bookmarked or
+  // sent — `#folder:lib/core/pdf_import` opens straight into it. A fragment
+  // navigation, not replaceState: the page is usually opened from disk, and
+  // Chromium refuses history entries on a file: origin.
+  try { location.replace(VIEW === VIEWS[0] ? '#' : `#${VIEW.id}`); } catch (_) {}
+}
+
+/* ── rings, slab, cards ───────────────────────────────────────────── */
+
+function drawRings() {
+  // Painted outermost-first so an inner ring's fill sits on top of its parent.
+  for (const r of [...RINGS].reverse()) {
+    const box = document.createElement('div');
+    box.className = 'ring r' + r.n + (r.count ? '' : ' empty');
+    box.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
+    const lab = document.createElement('div');
+    lab.className = 'ring-l r' + r.n;
+    lab.style.cssText = `left:${r.x + 18}px;top:${r.y + 10}px`;
+    lab.innerHTML = `<b>ring ${r.n} · ${esc(r.label)}</b><span>${esc(r.sub)}</span>` +
+      (r.count ? `<span>${count(r.count)}</span>`
+               : `<span class="empty">nothing described at this depth</span>`);
+    stage.insertBefore(box, svg);
+    stage.insertBefore(lab, svg);
+  }
+
+  if (OUT && OUT.count) {
+    const slab = document.createElement('div');
+    slab.className = 'slab';
+    slab.style.cssText = `left:${OUT.x}px;top:${OUT.y}px;width:${OUT.w}px;height:${OUT.h}px`;
+    const lab = document.createElement('div');
+    lab.className = 'slab-l';
+    lab.style.cssText = `left:${OUT.x + 18}px;top:${OUT.y + 10}px`;
+    lab.innerHTML = `<b>${esc(OUT.label)}</b><span>${esc(OUT.sub)} · ${count(OUT.count)}</span>`;
+    stage.insertBefore(slab, svg);
+    stage.insertBefore(lab, svg);
+  }
+
+  groupEls = [];
+  for (const g of GROUPS) {
+    const box = document.createElement('div');
+    box.className = 'grp' + (g.split ? ' split' : '');
+    const lab = document.createElement('div');
+    lab.className = 'grp-l';
+    lab.textContent = g.split ? `${g.label} · split across rings` : g.label;
+    stage.insertBefore(box, svg);
+    stage.insertBefore(lab, svg);
+    groupEls.push({ ...g, box, lab });
+  }
+}
+
+function drawCards() {
+  el = new Map();
+  pos = new Map();
+
+  for (const c of CARDS) {
+    const node = document.createElement('div');
+    const opens = openable(c.id);
+    node.className = 'card ' + ringClass(c) + (c.private ? ' priv' : '') + (opens ? ' openable' : '');
+    node.dataset.id = c.id;
+    node.dataset.badge = c.badge;
+    node.dataset.kind = c.kind;
+    if (c.st) node.dataset.st = c.st;
+    node.style.cssText = `left:${c.x}px;top:${c.y}px;width:${CW}px;height:${CH}px`;
+    node.innerHTML = `
+      <div class="card-head">
+        <span class="nm">${esc(c.name)}</span>
+        ${c.st ? `<span class="st" data-st="${c.st}">${ST_LABEL[c.st]}</span>` : ''}
+        <span class="badge">${esc(c.badge)}</span>
+        ${opens ? `<span class="open" title="double-click to open">open</span>` : ''}
+      </div>
+      ${c.super ? `<div class="card-super">${esc(c.super)}</div>` : ''}
+      <div class="card-desc">${esc(c.desc)}</div>
+      <div class="card-foot">${esc(where(c))}</div>`;
+    cardHost.appendChild(node);
+    el.set(c.id, node);
+    pos.set(c.id, { x: c.x, y: c.y, w: CW, h: CH });
+  }
+
+  for (const b of BREACHES) {
+    el.get(b.from)?.classList.add('breach');
+    el.get(b.to)?.classList.add('breach');
+  }
+
+  canvasW = Math.max(...RINGS.map(r => r.x + r.w), OUT?.count ? OUT.x + OUT.w : 0);
+  canvasH = Math.max(...RINGS.map(r => r.y + r.h), OUT?.count ? OUT.y + OUT.h : 0);
+  stage.style.width = canvasW + 'px';
+  stage.style.height = canvasH + 'px';
+  svg.setAttribute('viewBox', `0 0 ${canvasW} ${canvasH}`);
+}
+
+/* ── wires ────────────────────────────────────────────────────────── */
+
+function buildWires() {
+  wireEls = [];
+  for (const e of WIRES) {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.classList.add(e.flow ?? 'lateral');
+    if (e.st) path.classList.add(e.st);
+    path.setAttribute('marker-end', 'url(#ar-end)');
+    path.setAttribute('marker-mid', 'url(#ar-mid)');
+    gPaths.appendChild(path);
+
+    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    // A red wire says what it is without being asked; the rest label on hover.
+    const st = e.st ? `, ${ST_LABEL[e.st]}` : '';
+    label.textContent = e.flow === 'outward'
+      ? `${byId.get(e.from).name} ${e.kind} ${byId.get(e.to).name} — ${badWord(e)}${st}`
+      : e.all.join(' · ') + (e.st ? ` — ${ST_LABEL[e.st]}` : '');
+    if (e.flow === 'outward') label.classList.add('always');
+    if (e.st) label.classList.add(e.st);
+    gLabels.appendChild(label);
+
+    wireEls.push({ e, path, label });
+  }
+  // Red on top of everything else.
+  for (const w of wireEls) if (w.e.flow === 'outward') gPaths.appendChild(w.path);
+}
+
+// The box is drawn from where the cards actually are, so dragging one out of
+// its file stretches the box after it rather than stranding it. A filtered-out
+// card leaves the box entirely, which is why the bounds are taken over the
+// members still on the canvas rather than over all of them.
+const PAD = 11;
+
+function drawGroups() {
+  for (const g of groupEls) {
+    const live = g.ids.filter(id =>
+      pos.get(id) && !el.get(id).classList.contains('gone'));
+    g.box.style.display = live.length ? '' : 'none';
+    g.lab.style.display = live.length ? '' : 'none';
+    if (!live.length) continue;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const id of live) {
+      const p = pos.get(id);
+      x0 = Math.min(x0, p.x);          y0 = Math.min(y0, p.y);
+      x1 = Math.max(x1, p.x + p.w);    y1 = Math.max(y1, p.y + p.h);
+    }
+    const x = x0 - PAD, y = y0 - PAD;
+    g.box.style.cssText =
+      `left:${x}px;top:${y}px;width:${x1 + PAD - x}px;height:${y1 + PAD - y}px`;
+    g.lab.style.cssText = `left:${x + 12}px;top:${y - 6}px`;
+  }
+}
+
+function redraw() {
+  drawGroups();
+  drawWires();
+}
+
+// A card is off the canvas when its ring is filtered out, or when it exists
+// only in the proposal and the proposal is switched off. Wires follow their
+// cards, and a wire the proposal drew goes with it.
+const hiddenCard = c => !ringOn.has(ringKey(c)) || (!proposalOn && c.st === 'added');
+
+function applyVisibility() {
+  for (const c of CARDS) el.get(c.id).classList.toggle('gone', hiddenCard(c));
+}
+
+function drawWires() {
+  for (const w of wireEls) {
+    const a = pos.get(w.e.from), b = pos.get(w.e.to);
+    const live = a && b && flowOn.has(w.e.flow ?? 'lateral')
+      && (proposalOn || w.e.st !== 'added')
+      && !el.get(w.e.from).classList.contains('gone')
+      && !el.get(w.e.to).classList.contains('gone');
+    w.path.style.display = live ? '' : 'none';
+    w.label.style.display = live ? '' : 'none';
+    if (!live) continue;
+    const g = geometry(a, b);
+    w.path.setAttribute('d', g.d);
+    w.label.setAttribute('x', g.mx);
+    w.label.setAttribute('y', g.my);
+  }
+}
+
+// Leave each card from the side facing the other and curve out along that
+// side's normal, so a wire never runs back through the card it started from.
+// The curve stops a few pixels short of the target so its arrowhead reads as an
+// arrow rather than as part of the card's border — but never so short that a
+// wire between near-touching cards turns around and points backwards.
+const GAP = 5;
+const room = (span) => Math.max(0, Math.min(GAP, span / 3));
+
+function geometry(a, b) {
+  const ac = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
+  const bc = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+  const dx = bc.x - ac.x, dy = bc.y - ac.y;
+  let p1, p2, c1, c2;
+
+  if (Math.abs(dy) * 1.15 > Math.abs(dx)) {
+    const down = dy > 0;
+    p1 = { x: ac.x, y: down ? a.y + a.h : a.y };
+    const edge = down ? b.y : b.y + b.h;
+    const gap = room(down ? edge - p1.y : p1.y - edge);
+    p2 = { x: bc.x, y: down ? edge - gap : edge + gap };
+    const k = Math.max(38, Math.abs(p2.y - p1.y) * 0.4);
+    c1 = { x: p1.x, y: p1.y + (down ? k : -k) };
+    c2 = { x: p2.x, y: p2.y + (down ? -k : k) };
+  } else {
+    const right = dx > 0;
+    p1 = { x: right ? a.x + a.w : a.x, y: ac.y };
+    const edge = right ? b.x : b.x + b.w;
+    const gap = room(right ? edge - p1.x : p1.x - edge);
+    p2 = { x: right ? edge - gap : edge + gap, y: bc.y };
+    const k = Math.max(38, Math.abs(p2.x - p1.x) * 0.4);
+    c1 = { x: p1.x + (right ? k : -k), y: p1.y };
+    c2 = { x: p2.x + (right ? -k : k), y: p2.y };
+  }
+  // de Casteljau at t = .5: the one cubic becomes two that trace the same
+  // curve, meeting at a vertex halfway along — where the middle arrow goes.
+  const mid = (u, v) => ({ x: (u.x + v.x) / 2, y: (u.y + v.y) / 2 });
+  const q1 = mid(p1, c1), q2 = mid(c1, c2), q3 = mid(c2, p2);
+  const r1 = mid(q1, q2), r2 = mid(q2, q3);
+  const m = mid(r1, r2);
+
+  return {
+    d: `M${p1.x},${p1.y} C${q1.x},${q1.y} ${r1.x},${r1.y} ${m.x},${m.y}`
+     + ` C${r2.x},${r2.y} ${q3.x},${q3.y} ${p2.x},${p2.y}`,
+    mx: m.x,
+    my: m.y - 11,
+  };
+}
+
+/* ── focus & inspector ────────────────────────────────────────────── */
+
+function focus(id) {
+  document.body.classList.toggle('focusing', !!id);
+  for (const n of el.values()) n.classList.remove('on');
+  for (const w of wireEls) { w.path.classList.remove('hot'); w.label.classList.remove('hot'); }
+  if (!id) {
+    for (const g of groupEls) { g.box.classList.remove('on'); g.lab.classList.remove('on'); }
+    return;
+  }
+  el.get(id).classList.add('on');
+  for (const n of neighbours(id)) el.get(n)?.classList.add('on');
+  // Focusing a card lights its whole file: the siblings are the answer to
+  // "what else is in here", whether or not a wire connects them.
+  for (const g of groupEls) {
+    const mine = g.ids.includes(id);
+    g.box.classList.toggle('on', mine);
+    g.lab.classList.toggle('on', mine);
+    if (mine) for (const n of g.ids) el.get(n)?.classList.add('on');
+  }
+  for (const w of wireEls) {
+    if (w.e.from === id || w.e.to === id) {
+      w.path.classList.add('hot');
+      w.label.classList.add('hot');
+    }
+  }
+}
+
+function select(id) {
+  pinned = id;
+  for (const n of el.values()) n.classList.toggle('sel', n.dataset.id === id);
+  focus(id);
+  if (!id) { inspector.hidden = true; return; }
+
+  const c = byId.get(id);
+  inspector.hidden = false;
+  const list = (edges, dir) => edges.length
+    ? edges.map(e => {
+        const other = byId.get(dir === 'out' ? e.to : e.from);
+        const bad = e.flow === 'outward' && e.st !== 'removed';
+        const st = proposalOn && e.st ? e.st : null;
+        return `<div class="ins-link${bad ? ' bad' : ''}${st ? ' st-' + st : ''}" data-goto="${esc(other.id)}">
+                  <span class="kind${st ? ' st-' + st : ''}">${st ? ST_LABEL[st] + ' · ' : ''}${esc(e.kind)}</span>
+                  <span>${esc(other.name)}${bad ? ' ⚠ ' + badWord(e) : ''}</span>
+                </div>`;
+      }).join('')
+    : '<div class="ins-empty">none in the atlas</div>';
+
+  // What the code still says, for whatever the proposal changed on this card.
+  const was = proposalOn && c.was ? `<div class="ins-was">${[
+      c.was.name ? `<div><b>was named</b>${esc(c.was.name)}</div>` : '',
+      c.was.file ? `<div><b>was in</b>${esc(c.was.file)}</div>` : '',
+      c.was.desc ? `<div><b>said</b>${esc(c.was.desc)}</div>` : '',
+      c.was.surface ? `<div><b>declared</b>${c.was.surface.length
+        ? c.was.surface.map(s => `<span class="chip">${esc(s)}</span>`).join('')
+        : '<i>nothing public</i>'}</div>` : '',
+    ].join('')}</div>` : '';
+
+  inspector.innerHTML = `
+    <h2>${esc(VIEW.noun)}</h2>
+    <p class="ins-name">${esc(c.name)}</p>
+    ${proposalOn && c.st ? `<div class="ins-st" data-st="${c.st}">${ST_LABEL[c.st]} in this proposal</div>` : ''}
+    <div class="ins-file">${esc(where(c))} · ${esc(c.kind)} · ${esc(c.badge)}</div>
+    <div class="ins-file">${c.ring === null || c.ring === undefined
+      ? esc(OUT.label ?? 'outside the onion').toLowerCase() : 'ring ' + c.ring + ' · ' + esc(RINGS.find(r => r.n === c.ring)?.label ?? '')}</div>
+    ${c.super ? `<div class="ins-file">${esc(c.super)}</div>` : ''}
+    ${openable(id) ? `<div class="btn-row" style="margin:0 0 12px"><button class="ghost" data-open="${esc(id)}">Open ${esc(c.name)}/ →</button></div>` : ''}
+    <p class="ins-desc">${esc(c.desc)}</p>
+    ${was}
+    ${c.surface?.length ? `<div class="ins-group"><h3>${surfaceTitle(c)}</h3>
+      ${c.surface.map(s => `<span class="chip">${esc(s)}</span>`).join('')}</div>`
+      : c.kind === 'folder' ? `<div class="ins-group"><h3>Exports</h3>
+      <div class="ins-empty">nothing — no file on the folder's public face declares or exports a described class</div></div>` : ''}
+    <div class="ins-group"><h3>Depends on</h3>${list(out.get(id) ?? [], 'out')}</div>
+    <div class="ins-group"><h3>Depended on by</h3>${list(inc.get(id) ?? [], 'in')}</div>`;
+
+  for (const link of inspector.querySelectorAll('[data-goto]')) {
+    link.onclick = () => { select(link.dataset.goto); centreOn(link.dataset.goto); };
+  }
+  for (const btn of inspector.querySelectorAll('[data-open]')) {
+    btn.onclick = () => open(btn.dataset.open);
+  }
+}
+
+/* ── opening and closing a folder ─────────────────────────────────── */
+
+// The inside of a folder is a view of its own, mounted like any other. Going
+// back lands on the card that was opened, so the reader keeps their place.
+function open(id) {
+  if (openable(id)) mount(id);
+}
+
+function up() {
+  if (!VIEW.parent) return;
+  const from = VIEW.id;
+  mount(VIEW.parent);
+  if (byId.has(from)) { select(from); centreOn(from); }
+}
+
+cardHost.addEventListener('dblclick', ev => {
+  const card = ev.target.closest('.card');
+  if (card) open(card.dataset.id);
+});
+viewport.addEventListener('dblclick', ev => {
+  if (ev.target.closest('.card') || ev.target.closest('#zoom')) return;
+  up();
+});
+// Esc clears a selection first; pressed again, it closes the folder.
+window.addEventListener('keydown', ev => {
+  if (ev.key !== 'Escape' || ev.target.closest?.('input')) return;
+  if (pinned) select(null); else up();
+});
+document.getElementById('btn-up').onclick = up;
+
+cardHost.addEventListener('pointerover', ev => {
+  if (pinned || dragging) return;
+  const card = ev.target.closest('.card');
+  if (card) focus(card.dataset.id);
+});
+cardHost.addEventListener('pointerout', ev => {
+  if (pinned || dragging) return;
+  if (!ev.relatedTarget?.closest?.('.card')) focus(null);
+});
+cardHost.addEventListener('click', ev => {
+  if (press?.moved) return;
+  const card = ev.target.closest('.card');
+  if (card) select(card.dataset.id === pinned ? null : card.dataset.id);
+});
+
+/* ── drag, pan, zoom ──────────────────────────────────────────────── */
+
+let scale = 1, tx = 0, ty = 0, dragging = null, panning = null;
+const applyView = () => stage.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+
+// Where the pointer went down, and whether it has travelled since. A press
+// that travels is a pan or a card drag, and neither is a click: a selection
+// has to survive being carried around the map, and survive the card it is on
+// being moved. Only a press that stays put toggles anything.
+const SLOP = 4;
+let press = null;
+
+window.addEventListener('pointerdown', ev => {
+  press = { x: ev.clientX, y: ev.clientY, moved: false };
+}, true);
+
+cardHost.addEventListener('pointerdown', ev => {
+  const head = ev.target.closest('.card-head');
+  if (!head) return;
+  const card = head.closest('.card');
+  const p = pos.get(card.dataset.id);
+  dragging = { id: card.dataset.id, dx: ev.clientX / scale - p.x, dy: ev.clientY / scale - p.y };
+  card.classList.add('dragging');
+  card.setPointerCapture(ev.pointerId);
+  ev.preventDefault();
+});
+
+window.addEventListener('pointermove', ev => {
+  if (press && !press.moved &&
+      Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > SLOP) {
+    press.moved = true;
+  }
+  if (dragging) {
+    const p = pos.get(dragging.id);
+    p.x = ev.clientX / scale - dragging.dx;
+    p.y = ev.clientY / scale - dragging.dy;
+    const node = el.get(dragging.id);
+    node.style.left = p.x + 'px';
+    node.style.top = p.y + 'px';
+    redraw();
+  } else if (panning) {
+    tx = ev.clientX - panning.x;
+    ty = ev.clientY - panning.y;
+    applyView();
+  }
+});
+
+window.addEventListener('pointerup', () => {
+  if (dragging) el.get(dragging.id)?.classList.remove('dragging');
+  // Clicking empty background still clears the selection — panning from it
+  // does not, which is the whole point of measuring the travel.
+  if (panning && !press?.moved && pinned) select(null);
+  dragging = null; panning = null;
+  viewport.classList.remove('panning');
+});
+
+viewport.addEventListener('pointerdown', ev => {
+  if (ev.target.closest('.card') || ev.target.closest('#zoom')) return;
+  panning = { x: ev.clientX - tx, y: ev.clientY - ty };
+  viewport.classList.add('panning');
+});
+
+viewport.addEventListener('wheel', ev => {
+  ev.preventDefault();
+  const rect = viewport.getBoundingClientRect();
+  const mx = ev.clientX - rect.left, my = ev.clientY - rect.top;
+  const next = clamp(scale * Math.exp(-ev.deltaY * 0.0012), 0.1, 2.4);
+  tx = mx - (mx - tx) * (next / scale);
+  ty = my - (my - ty) * (next / scale);
+  scale = next;
+  applyView();
+}, { passive: false });
+
+function fit() {
+  const rect = viewport.getBoundingClientRect();
+  const onionH = Math.max(...RINGS.map(r => r.y + r.h));
+  scale = clamp(Math.min((rect.width - 48) / canvasW, (rect.height - 48) / onionH), 0.1, 1);
+  tx = (rect.width - canvasW * scale) / 2;
+  ty = 24;
+  applyView();
+}
+
+function centreOn(id) {
+  const p = pos.get(id);
+  if (!p) return;
+  const rect = viewport.getBoundingClientRect();
+  tx = rect.width / 2 - (p.x + p.w / 2) * scale;
+  ty = rect.height / 2 - (p.y + p.h / 2) * scale;
+  applyView();
+}
+
+// Zoom to the core so the innermost rings are readable at full size.
+function core() {
+  const r = RINGS[0];
+  const rect = viewport.getBoundingClientRect();
+  scale = clamp(Math.min((rect.width - 120) / r.w, (rect.height - 120) / r.h), 0.1, 1.6);
+  tx = rect.width / 2 - (r.x + r.w / 2) * scale;
+  ty = rect.height / 2 - (r.y + r.h / 2) * scale;
+  applyView();
+}
+
+document.getElementById('z-in').onclick = () => { scale = clamp(scale * 1.25, 0.1, 2.4); applyView(); };
+document.getElementById('z-out').onclick = () => { scale = clamp(scale / 1.25, 0.1, 2.4); applyView(); };
+document.getElementById('z-100').onclick = () => { scale = 1; applyView(); };
+document.getElementById('btn-fit').onclick = fit;
+document.getElementById('btn-core').onclick = core;
+document.getElementById('btn-theme').onclick = () => {
+  const now = document.documentElement.getAttribute('data-theme');
+  const next = now === 'dark' ? 'light' : now === 'light' ? null : 'dark';
+  if (next) document.documentElement.setAttribute('data-theme', next);
+  else document.documentElement.removeAttribute('data-theme');
+};
+
+/* ── filters ──────────────────────────────────────────────────────── */
+
+const FLOW_LABEL = {
+  outward: 'Outward — the wrong direction',
+  inward:  'Inward — toward the core',
+  lateral: 'Lateral — within one ring',
+};
+
+// The rail counts what is on the canvas, so it is rebuilt with the canvas.
+// Every filter starts open again: a ring hidden at class grain has no obvious
+// counterpart at module grain, and silently carrying it over would leave cards
+// missing for a reason nothing on the page explains.
+function mountRail() {
+  flowOn.clear();
+  ringOn.clear();
+  for (const f of ['inward', 'lateral', 'outward']) flowOn.add(f);
+  for (const r of RINGS) ringOn.add(String(r.n));
+  ringOn.add('out');
+
+  // An opened folder is reached from module grain, so that button stays lit
+  // and the crumb beneath it says which folder is open.
+  for (const b of document.querySelectorAll('[data-grain]')) {
+    b.classList.toggle('on', b.dataset.grain === (VIEW.parent ?? VIEW.id));
+  }
+  document.getElementById('crumb').hidden = !VIEW.folder;
+  document.getElementById('crumb-name').textContent = VIEW.label;
+  document.getElementById('grain-blurb').textContent = VIEW.blurb;
+  document.getElementById('hint').textContent = VIEW.folder
+    ? 'drag background to pan · scroll to zoom · click a card to inspect · Esc or double-click the background to close the folder'
+    : 'drag background to pan · scroll to zoom · click a card to inspect · double-click a folder card to open it';
+
+  document.getElementById('flows').innerHTML = ['outward', 'inward', 'lateral'].map(f => {
+    const n = WIRES.filter(e => (e.flow ?? 'lateral') === f).length;
+    return `<label class="toggle">
+              <input type="checkbox" data-flow="${f}" checked>
+              <span class="sw ${f === 'outward' ? 'bad' : ''}"></span>
+              <span>${FLOW_LABEL[f]}</span><span class="count">${n}</span>
+            </label>`;
+  }).join('');
+
+  const breachRow = (e, extra) => `<div class="ins-link bad${extra ? ' st-' + extra : ''}" data-goto="${esc(e.from)}">
+          <span class="kind${extra ? ' st-' + extra : ''}">${extra ? ST_LABEL[extra] + ' · ' : ''}${ringNo(byId.get(e.from))} → ${ringNo(byId.get(e.to))}</span>
+          <span>${esc(byId.get(e.from).name)} ${esc(e.kind)} ${esc(byId.get(e.to).name)}</span>
+        </div>`;
+  document.getElementById('breaches').innerHTML =
+    (BREACHES.length
+      ? `<div class="ins-group" style="margin-top:10px"><h3>Wires drawn in red</h3>` +
+        BREACHES.map(e => breachRow(e, e.st === 'added' ? 'added' : null)).join('') + '</div>'
+      : '') +
+    (HEALED.length
+      ? `<div class="ins-group" style="margin-top:10px"><h3>Red wires the proposal takes away</h3>` +
+        HEALED.map(e => breachRow(e, 'removed')).join('') + '</div>'
+      : '');
+
+  document.getElementById('rings').innerHTML = [
+    ...RINGS.map(r => ({ key: String(r.n), cls: 'r' + r.n, label: `ring ${r.n} · ${r.label}`, n: r.count })),
+    ...(OUT?.count ? [{ key: 'out', cls: 'out', label: OUT.label, n: OUT.count }] : []),
+  ].map(r => `<label class="toggle">
+      <input type="checkbox" data-ring="${r.key}" checked>
+      <span class="pip ${r.cls}"></span><span>${esc(r.label)}</span>
+      <span class="count">${r.n}</span>
+    </label>`).join('');
+
+  for (const link of document.querySelectorAll('#breaches [data-goto]')) {
+    link.onclick = () => { select(link.dataset.goto); centreOn(link.dataset.goto); };
+  }
+  for (const input of document.querySelectorAll('[data-flow]')) {
+    input.onchange = () => {
+      input.checked ? flowOn.add(input.dataset.flow) : flowOn.delete(input.dataset.flow);
+      redraw();
+    };
+  }
+  for (const input of document.querySelectorAll('[data-ring]')) {
+    input.onchange = () => {
+      input.checked ? ringOn.add(input.dataset.ring) : ringOn.delete(input.dataset.ring);
+      applyVisibility();
+      redraw();
+    };
+  }
+
+  mountProposal();
+  applyVisibility();
+}
+
+// The rail's account of the proposal: what it argues, what it touches at this
+// grain, and the switch that takes it off the canvas without moving a card.
+function mountProposal() {
+  const block = document.getElementById('proposal');
+  if (!PROPOSAL) { block.hidden = true; return; }
+  block.hidden = false;
+  document.getElementById('proposal-intro').textContent = PROPOSAL.intro;
+  document.getElementById('proposal-source').textContent = PROPOSAL.source;
+
+  const n = s => CARDS.filter(c => c.st === s).length;
+  const w = s => WIRES.filter(e => e.st === s).length;
+  document.getElementById('proposal-legend').innerHTML = ['added', 'changed', 'removed'].map(s =>
+    `<div class="toggle" style="cursor:default">
+       <span class="pip ${s}"></span>
+       <span>${ST_LABEL[s]}</span>
+       <span class="count">${count(n(s))} · ${w(s)} ${w(s) === 1 ? 'wire' : 'wires'}</span>
+     </div>`).join('');
+
+  const box = document.getElementById('proposal-on');
+  box.checked = proposalOn;
+  box.onchange = () => {
+    proposalOn = box.checked;
+    document.body.classList.toggle('proposal-on', proposalOn);
+    applyVisibility();
+    redraw();
+    if (pinned) select(pinned);
+  };
+
+  const cards = CARDS.filter(c => c.st)
+    .sort((a, b) => ST_ORDER[a.st] - ST_ORDER[b.st] || a.name.localeCompare(b.name));
+  const wires = WIRES.filter(e => e.st && e.st !== 'changed')
+    .sort((a, b) => ST_ORDER[a.st] - ST_ORDER[b.st]
+      || byId.get(a.from).name.localeCompare(byId.get(b.from).name));
+  const row = (st, goto, text) => `<div class="ins-link st-${st}" data-goto="${esc(goto)}">
+      <span class="kind st-${st}">${ST_LABEL[st]}</span><span>${text}</span></div>`;
+  document.getElementById('proposal-changes').innerHTML =
+    (cards.length
+      ? `<div class="ins-group" style="margin-top:12px"><h3>${esc(VIEW.plural)} it touches</h3>` +
+        cards.map(c => row(c.st, c.id, esc(c.name))).join('') + '</div>'
+      : '') +
+    (wires.length
+      ? `<div class="ins-group"><h3>Wires it draws and erases</h3>` +
+        wires.map(e => row(e.st, e.from,
+          `${esc(byId.get(e.from).name)} <span style="color:var(--muted)">${esc(e.kind)}</span> ${esc(byId.get(e.to).name)}`)).join('') + '</div>'
+      : '');
+  for (const link of block.querySelectorAll('[data-goto]')) {
+    link.onclick = () => { select(link.dataset.goto); centreOn(link.dataset.goto); };
+  }
+}
+
+// The search survives a change of granularity — the question "where is the PDF
+// parsing" is the same question at either altitude.
+const search = document.getElementById('search');
+
+function applyFilter() {
+  const q = search.value.trim().toLowerCase();
+  document.body.classList.toggle('filtering', !!q);
+  for (const c of CARDS) {
+    const hay = `${c.name} ${c.desc} ${c.file} ${c.badge} ${(c.surface ?? []).join(' ')}`.toLowerCase();
+    el.get(c.id).classList.toggle('miss', !!q && !hay.includes(q));
+  }
+}
+
+search.addEventListener('input', applyFilter);
+
+// The verdict is the whole codebase's, not one view's: merging classes into
+// files cannot add or heal a breach, it only draws the same one from further
+// away, and the sentence beside it was written from the finest grain.
+document.getElementById('verdict').classList.add(
+  VIEWS.find(v => v.id === 'class').links.some(l => l.flow === 'outward' && l.st !== 'removed')
+    ? 'bad' : 'ok');
+
+if (PROPOSAL) {
+  document.body.classList.add('proposal-on');
+  document.querySelector('.eyebrow').textContent = 'Einkaufsliste · proposal';
+  document.querySelector('h1').textContent = PROPOSAL.title;
+  document.title = `${PROPOSAL.title} · CRC Onion Atlas`;
+  document.getElementById('how-proposal').hidden = false;
+}
+
+const GAPS = {{GAPS}};
+document.getElementById('gap-line').textContent = GAPS
+  ? ' ' + GAPS + ' carry none and so are absent; --gaps lists them.'
+  : ' Every class and file in the scanned roots carries one.';
+
+// The switch offers the whole-package views only; an opened folder is reached
+// by double-clicking its card, and the crumb under the switch leads back.
+document.getElementById('grain').innerHTML = VIEWS.filter(v => !v.folder).map(v =>
+  `<button data-grain="${esc(v.id)}">${esc(v.label)}<span>${v.cards.length}</span></button>`).join('');
+for (const b of document.querySelectorAll('[data-grain]')) {
+  b.onclick = () => { if (b.dataset.grain !== VIEW.id) mount(b.dataset.grain); };
+}
+
+/* ── helpers ──────────────────────────────────────────────────────── */
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"]/g, ch =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+}
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+mount(decodeURIComponent(location.hash.slice(1)) || VIEWS[0].id);
+})();
+</script>
