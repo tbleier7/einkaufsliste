@@ -197,8 +197,6 @@ jobs:
           GOOGLE_CONFIG: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: printf '%s' "$GOOGLE_CONFIG" | base64 -d > android/app/google-services.json
 
-      - run: flutter pub get
-
       # Signing setup
       - name: Configure release signing
         env:
@@ -221,7 +219,7 @@ jobs:
 
       - name: Build release APK
         run: >-
-          flutter build apk --release --no-pub
+          flutter build apk --release
           --build-number="$BUILD_NUMBER"
           --dart-define-from-file=dart_defines.json
 
