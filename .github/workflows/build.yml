@@ -12,10 +12,40 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  checks:
+    name: checks-${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: &flutter
+          channel: stable
+          flutter-version: 3.47.0
+          cache: true
+      - run: flutter pub get
+      - name: Check distribution scripts and generated sources
+        if: matrix.shard == 0
+        run: |
+          python3 -m unittest discover -s ../.github/scripts -p 'test_*.py'
+          dart run build_runner build
+          git diff --exit-code HEAD -- lib
+          test -z "$(git ls-files --others --exclude-standard -- lib)"
+      - if: matrix.shard == 1
+        run: flutter analyze --no-pub
+      - run: flutter test --no-pub --total-shards=${{ strategy.job-total }} --shard-index=${{ matrix.shard }}
+
   integration_test:
     environment: dev
     runs-on: ubuntu-latest
-    # A healthy run is ~17 min. `integration_test`'s binding sets
+    # `integration_test`'s binding sets
     # `defaultTestTimeout` to `Timeout.none`, so a wedged test has nothing to
     # stop it and the job would otherwise burn GitHub's 6-hour default before
     # reporting. Cap it so a hang fails fast, with logs, instead of silently
@@ -33,13 +63,17 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Check private distribution scripts
-        run: python3 -m unittest discover -s ../.github/scripts -p 'test_*.py'
+      # Only downloaded dependencies. Never cache project outputs or signing data.
+      - &gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2
+          key: gradle-${{ runner.os }}-${{ github.job }}-${{ hashFiles('frontend/android/**/*.gradle.kts', 'frontend/android/gradle/wrapper/gradle-wrapper.properties', 'frontend/pubspec.lock') }}
 
       - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.47.0
+        with: *flutter
 
       - name: Prepare test build configuration
         env:
@@ -57,7 +91,6 @@ jobs:
         run: printf '%s' "$GOOGLE_CONFIG" | base64 -d > android/app/google-services.json
 
       - run: flutter pub get
-      - run: dart run build_runner build --delete-conflicting-outputs
 
       # The AVD's userdata partition needs ~7.4 GB, and the stock ubuntu-latest
       # image has drifted down to ~6.9 GB free — the emulator dies with "Not
@@ -67,11 +100,10 @@ jobs:
       - name: Free disk space for the emulator
         run: |
           echo "Before:"; df -h /
-          sudo rm -rf /opt/hostedtoolcache/CodeQL
-          sudo rm -rf /usr/share/dotnet
-          sudo rm -rf /usr/share/swift
-          sudo rm -rf /usr/local/share/powershell
-          sudo docker image prune -af || true
+          for tool in /opt/hostedtoolcache/CodeQL /usr/share/dotnet /usr/share/swift /usr/local/share/powershell; do
+            if (( $(df -Pm / | awk 'NR==2 {print $4}') >= 16384 )); then break; fi
+            sudo rm -rf "$tool"
+          done
           echo "After:"; df -h /
 
       # android/gradle.properties asks for -Xmx8G + 4G metaspace, which is fine
@@ -89,7 +121,7 @@ jobs:
       # does not overlap with QEMU. The build inside the emulator step is then
       # incremental and its CPU/RAM spike is far smaller.
       - name: Pre-build the app while nothing competes for CPU
-        run: flutter build apk --debug --dart-define-from-file=dart_defines.json
+        run: flutter build apk --debug --no-pub --target-platform android-x64 --dart-define-from-file=dart_defines.json
 
       - name: Enable KVM
         run: |
@@ -118,14 +150,21 @@ jobs:
           # device. Suites still run serially (each is a group() in all_tests),
           # sharing one emulator + one Supabase test user.
           # Live test failures can include household data.
-          script: flutter test integration_test/all_tests.dart --concurrency=1 --dart-define-from-file=dart_defines.json >/dev/null 2>&1
+          # Keep the Pixel 6 logical dimensions with a quarter of the pixels.
+          script: |
+            adb shell wm size 540x1200
+            adb shell wm density 210
+            flutter test integration_test/all_tests.dart --no-pub --concurrency=1 --dart-define-from-file=dart_defines.json >/dev/null 2>&1
 
   build:
     environment: prd
     env:
       # Continue after the last private release (142).
       BUILD_OFFSET: '142'
-    needs: integration_test
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 50
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -139,10 +178,9 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - *gradle
       - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.47.0
+        with: *flutter
 
       - name: Prepare release build configuration
         env:
@@ -160,10 +198,6 @@ jobs:
         run: printf '%s' "$GOOGLE_CONFIG" | base64 -d > android/app/google-services.json
 
       - run: flutter pub get
-      - run: dart run build_runner build --delete-conflicting-outputs
-
-      - run: flutter analyze
-      - run: flutter test
 
       # Signing setup
       - name: Configure release signing
@@ -187,7 +221,7 @@ jobs:
 
       - name: Build release APK
         run: >-
-          flutter build apk --release
+          flutter build apk --release --no-pub
           --build-number="$BUILD_NUMBER"
           --dart-define-from-file=dart_defines.json
 
@@ -197,6 +231,13 @@ jobs:
 
       - name: Install Firebase CLI
         run: npm install --global firebase-tools@16.0.1
+
+      # Keep the signed APK on this runner. A separate needs-based upload
+      # job would require transferring the private binary between runners.
+      - name: Require successful checks from this run before distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ../.github/scripts/wait_for_checks.py
 
       - name: Upload privately to Firebase App Distribution
         env:
