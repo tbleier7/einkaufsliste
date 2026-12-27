@@ -31,6 +31,7 @@ import 'lists/pdf_import_test.dart' as pdf_import;
 import 'lists/recipes_navigation_test.dart' as recipes_navigation;
 import 'lists/reorder_lists_test.dart' as reorder_lists;
 import 'markets/market_catalog_test.dart' as market_catalog;
+import 'markets/market_sort_test.dart' as market_sort;
 import 'sentry/crashlytics_integration_test.dart' as crashlytics_integration;
 import 'settings/settings_crashlytics_test.dart' as settings_crashlytics;
 
@@ -56,4 +57,5 @@ void main() {
   group('monitoring/crashlytics', crashlytics_integration.main);
   group('settings/crashlytics', settings_crashlytics.main);
   group('markets/catalog', market_catalog.main);
+  group('markets/sort', market_sort.main);
 }

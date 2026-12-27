@@ -23,9 +23,8 @@ class Market {
     required this.id,
     required this.name,
     required List<MarketCategory> categories,
-    int revision = 0,
-  }) : categories = List.unmodifiable(categories),
-       _revision = revision;
+    this.revision = 0,
+  }) : categories = List.unmodifiable(categories);
 
   factory Market._fromRow(Map<String, dynamic> row) => Market(
     id: row['id'] as String,
@@ -40,7 +39,7 @@ class Market {
   final String id;
   final String name;
   final List<MarketCategory> categories;
-  final int _revision;
+  final int revision;
 }
 
 // <description>
@@ -170,7 +169,7 @@ class _SupabaseMarketCatalogRepository implements MarketCatalogRepository {
         .from(_markets)
         .delete()
         .eq('id', market.id)
-        .eq('revision', market._revision)
+        .eq('revision', market.revision)
         .select('id')
         .maybeSingle();
     if (deleted == null) throw const MarketChanged();
@@ -231,7 +230,7 @@ class _SupabaseMarketCatalogRepository implements MarketCatalogRepository {
         .from(_markets)
         .update(values)
         .eq('id', market.id)
-        .eq('revision', market._revision)
+        .eq('revision', market.revision)
         .select('id')
         .maybeSingle();
     if (updated == null) throw const MarketChanged();

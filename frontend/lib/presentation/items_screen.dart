@@ -10,11 +10,13 @@ import 'dart:async';
 import 'package:einkaufsliste/core/item_providers.dart';
 import 'package:einkaufsliste/core/item_sort.dart';
 import 'package:einkaufsliste/core/logger.dart';
+import 'package:einkaufsliste/core/market_catalog/market_catalog.dart';
 import 'package:einkaufsliste/core/shopping_item.dart';
 import 'package:einkaufsliste/core/shopping_list.dart';
 import 'package:einkaufsliste/presentation/add_item_bar.dart';
 import 'package:einkaufsliste/presentation/item_tile.dart';
 import 'package:einkaufsliste/presentation/list_picker_dialog.dart';
+import 'package:einkaufsliste/presentation/market_sort_dialog.dart';
 import 'package:einkaufsliste/presentation/reorderable_drag_handle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,6 +63,7 @@ class _ItemsScreenState extends ConsumerState<ItemsScreen> {
   final Set<String> _optimisticallyDeletedIds = {};
 
   bool _isSearching = false;
+  bool _isSortingByMarket = false;
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -198,6 +201,89 @@ class _ItemsScreenState extends ConsumerState<ItemsScreen> {
     }
   }
 
+  Future<void> _sortByMarket() async {
+    if (_isSortingByMarket) return;
+    final market = await showDialog<Market>(
+      context: context,
+      builder: (_) => const MarketSortDialog(),
+    );
+    if (market == null || !mounted) return;
+
+    setState(() => _isSortingByMarket = true);
+    try {
+      final listId = widget.listId;
+      final sorter = ref.read(marketSorterProvider);
+      final repository = await ref.read(itemRepositoryProvider.future);
+      final snapshot = await repository.readItems(listId);
+      final result = await sorter.sort(listId, market, snapshot);
+      if (!mounted) return;
+
+      final openCount = snapshot.where((item) => !item.isChecked).length;
+      if (!result.unavailable && result.unassignedIds.length < openCount) {
+        final saved = await repository.saveMarketOrder(
+          listId: listId,
+          marketId: market.id,
+          marketRevision: market.revision,
+          snapshot: snapshot,
+          orderedIds: result.orderedIds,
+        );
+        if (!saved) throw const MarketChanged();
+      }
+
+      if (!mounted || result.unassignedIds.isEmpty) return;
+      setState(() => _isSortingByMarket = false);
+      final namesById = {for (final item in snapshot) item.id: item.name};
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(
+            result.unavailable ? 'KI nicht verfügbar' : 'Nicht zugeordnet',
+          ),
+          content: SingleChildScrollView(
+            child: Text(
+              [
+                if (result.unavailable)
+                  'Die bisherige Reihenfolge bleibt erhalten.',
+                'Bitte manuell einsortieren:',
+                for (final id in result.unassignedIds) '• ${namesById[id]}',
+              ].join('\n'),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    } on MarketChanged {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Liste oder Markt wurden geändert. Bitte erneut sortieren.',
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Die Marktsortierung konnte nicht gespeichert werden.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted && _isSortingByMarket) {
+        setState(() => _isSortingByMarket = false);
+      }
+    }
+  }
+
   Future<void> _onReorder(int oldIndex, int newIndex) async {
     final sortedAsync = ref.read(sortedItemsProvider(widget.listId));
     List<ShoppingItem>? items;
@@ -297,6 +383,14 @@ class _ItemsScreenState extends ConsumerState<ItemsScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        bottom: _isSortingByMarket
+            ? const PreferredSize(
+                preferredSize: Size.fromHeight(4),
+                child: LinearProgressIndicator(
+                  semanticsLabel: 'Marktsortierung läuft',
+                ),
+              )
+            : null,
         title: _isSearching
             ? TextField(
                 key: const ValueKey('item_search_field'),
@@ -330,8 +424,18 @@ class _ItemsScreenState extends ConsumerState<ItemsScreen> {
                   onSelected: (value) {
                     if (value == 'import_list') _importList();
                     if (value == 'clear_list') _clearList();
+                    if (value == 'market_sort') _sortByMarket();
                   },
                   itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'market_sort',
+                      enabled: !_isSortingByMarket,
+                      child: const ListTile(
+                        leading: Icon(Icons.sort),
+                        title: Text('Nach Markt sortieren'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
                     const PopupMenuItem(
                       value: 'import_list',
                       child: ListTile(

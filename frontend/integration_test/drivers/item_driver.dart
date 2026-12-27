@@ -1,4 +1,3 @@
-import 'package:einkaufsliste/core/constants.dart';
 import 'package:einkaufsliste/core/item_repository.dart';
 import 'package:einkaufsliste/core/local_cache.dart';
 import 'package:einkaufsliste/core/shopping_item.dart';
@@ -44,11 +43,8 @@ class ItemDriver {
   }
 
   Future<List<ShoppingItem>> readItemsForList(String listId) async {
-    final rows = await supabase
-        .from(kTableItems)
-        .select()
-        .eq('list_id', listId);
-    return rows.map((r) => ShoppingItem.fromJson(r)).toList();
+    final repo = await _repo;
+    return repo.readItems(listId);
   }
 
   Future<void> clearListViaRepo(String listId) {
@@ -58,6 +54,11 @@ class ItemDriver {
   Future<void> reorderItemsViaRepo(List<String> orderedIds) async {
     final repo = await _repo;
     await repo.reorderItems(orderedIds);
+  }
+
+  Future<void> renameItemViaRepo(String id, String name) async {
+    final repo = await _repo;
+    await repo.renameItem(id, name);
   }
 
   Future<void> importListIntoListViaRepo(

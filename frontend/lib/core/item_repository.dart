@@ -131,6 +131,40 @@ class ItemRepository {
     await _client.from(kTableItems).delete().eq('list_id', listId);
   }
 
+  Future<List<ShoppingItem>> readItems(String listId) async {
+    final rows = await _client.from(kTableItems).select().eq('list_id', listId);
+    return rows.map(ShoppingItem.fromJson).toList();
+  }
+
+  /// Saves only if the list and the selected market still match the snapshots.
+  Future<bool> saveMarketOrder({
+    required String listId,
+    required String marketId,
+    required int marketRevision,
+    required List<ShoppingItem> snapshot,
+    required List<String> orderedIds,
+  }) async {
+    final saved = await _client.rpc<bool>(
+      'save_market_item_order',
+      params: {
+        'p_list_id': listId,
+        'p_market_id': marketId,
+        'p_market_revision': marketRevision,
+        'p_expected': {
+          for (final item in snapshot)
+            item.id: [
+              item.name,
+              item.quantity,
+              item.isChecked,
+              item.defaultOrder,
+            ],
+        },
+        'p_order': orderedIds,
+      },
+    );
+    return saved;
+  }
+
   /// Updates [defaultOrder] for each item id in [orderedIds] so that the list
   /// is persisted in the given order. Assigns consecutive integers starting at 0.
   Future<void> reorderItems(List<String> orderedIds) async {
