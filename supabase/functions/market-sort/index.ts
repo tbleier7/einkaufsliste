@@ -10,11 +10,11 @@ type Category = {
   examples: string;
 };
 
-function failure(status: number) {
-  return Response.json({ error: "market_sort_unavailable" }, { status });
+function failure(status: number, error = "market_sort_unavailable") {
+  return Response.json({ error }, { status });
 }
 
-Deno.serve(async (request) => {
+export async function handle(request: Request) {
   if (request.method !== "POST") return failure(405);
   const authorization = request.headers.get("Authorization");
   if (!authorization?.startsWith("Bearer ")) return failure(401);
@@ -72,15 +72,6 @@ Deno.serve(async (request) => {
       return failure(413);
     }
 
-    const quota = await fetch(url + "/rest/v1/rpc/reserve_market_sort_request", {
-      method: "POST",
-      headers: { ...headers, "Content-Type": "application/json" },
-      body: "{}",
-      signal,
-    });
-    if (!quota.ok) return failure(503);
-    if (await quota.json() !== true) return failure(429);
-
     const completion = await fetch(endpoint, {
       method: "POST",
       redirect: "error",
@@ -88,7 +79,8 @@ Deno.serve(async (request) => {
       signal,
       body: JSON.stringify({
         model,
-        max_completion_tokens: 2048,
+        max_tokens: 2048,
+        temperature: 0,
         response_format: { type: "json_object" },
         messages: [
           {
@@ -103,20 +95,31 @@ Deno.serve(async (request) => {
         ],
       }),
     });
+    if (completion.status === 429) return failure(429, "budget");
+    if ([401, 403].includes(completion.status)) return failure(502, "provider_auth");
+    if ([408, 504].includes(completion.status)) return failure(504, "timeout");
     if (!completion.ok) return failure(503);
     const result = await completion.json();
-    const choice = result.choices?.[0];
-    if (choice?.finish_reason !== "stop") return failure(503);
-    const { assignments } = JSON.parse(choice.message.content);
+    const choice = result?.choices?.[0];
+    if (choice?.finish_reason !== "stop" || typeof choice.message?.content !== "string") {
+      return failure(502, "invalid");
+    }
+    const assignments: unknown[] = JSON.parse(choice.message.content)?.assignments;
     if (!Array.isArray(assignments) || assignments.length !== names.length) {
-      return failure(503);
+      return failure(502, "invalid");
     }
     return Response.json({
       assignments: assignments.map((index) =>
-        Number.isInteger(index) ? categories[index]?.id ?? null : null
+        typeof index === "number" && Number.isInteger(index) ? categories[index]?.id ?? null : null
       ),
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof SyntaxError) return failure(502, "invalid");
+    if (error instanceof DOMException && error.name === "TimeoutError") {
+      return failure(504, "timeout");
+    }
     return failure(503);
   }
-});
+}
+
+if (import.meta.main) Deno.serve(handle);

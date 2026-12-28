@@ -10,20 +10,51 @@ import '../test_helpers.dart';
 class MarketSortDriver {
   const MarketSortDriver();
 
-  Future<void> seedMarket(String name) async {
+  Future<void> addCategory(String name) async {
     final container = ProviderContainer();
     try {
       final catalog = container.read(marketCatalogRepositoryProvider);
-      await catalog.createMarket(name);
       final market = (await catalog.readMarkets()).singleWhere(
         (m) => m.name == name,
       );
       await catalog.saveCategory(
         market,
+        name: 'Backwaren',
+        description: '',
+        examples: '',
+      );
+    } finally {
+      container.dispose();
+    }
+  }
+
+  Future<void> seedMarket(String name, {bool live = false}) async {
+    final container = ProviderContainer();
+    try {
+      final catalog = container.read(marketCatalogRepositoryProvider);
+      await catalog.createMarket(name);
+      Future<Market> current() async =>
+          (await catalog.readMarkets()).singleWhere((m) => m.name == name);
+      await catalog.saveCategory(
+        await current(),
         name: 'Obst',
         description: '',
-        examples: 'Apfel',
+        examples: live ? '' : 'Apfel',
       );
+      if (live) {
+        await catalog.saveCategory(
+          await current(),
+          name: 'Kühlregal',
+          description: '',
+          examples: 'Salami',
+        );
+        await catalog.saveCategory(
+          await current(),
+          name: 'Getränke',
+          description: '',
+          examples: '',
+        );
+      }
     } finally {
       container.dispose();
     }
@@ -34,20 +65,22 @@ class MarketSortDriver {
     String listId, {
     required Future<void> Function() beforeAssignment,
     required bool failAssignment,
+    required bool live,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          marketSorterProvider.overrideWithValue(
-            MarketSorter((_, market, names) async {
-              await beforeAssignment();
-              if (failAssignment) throw const FormatException('Test outage');
-              return [
-                for (final name in names)
-                  if (name == 'Apfel') market.categories.single.id else null,
-              ];
-            }),
-          ),
+          if (!live)
+            marketSorterProvider.overrideWithValue(
+              MarketSorter((_, market, names) async {
+                await beforeAssignment();
+                if (failAssignment) throw const FormatException('Test outage');
+                return [
+                  for (final name in names)
+                    if (name == 'Apfel') market.categories.single.id else null,
+                ];
+              }),
+            ),
         ],
         child: MaterialApp(home: ItemsScreen(listId: listId)),
       ),
@@ -73,7 +106,11 @@ class MarketSortDriver {
   }
 
   Future<void> expectNotice(WidgetTester tester, String message) =>
-      pumpUntilHittable(tester, find.textContaining(message));
+      pumpUntilHittable(
+        tester,
+        find.textContaining(message),
+        timeout: const Duration(seconds: 25),
+      );
 
   Future<void> dismissNotice(WidgetTester tester) =>
       _tap(tester, find.text('OK'));

@@ -1,6 +1,7 @@
 import 'package:einkaufsliste/core/market_catalog/market_catalog.dart';
 import 'package:einkaufsliste/core/shopping_item.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
 
 const fruit = MarketCategory(
   id: 'fruit',
@@ -59,7 +60,7 @@ void main() {
     final result = await sorter.sort('list', market, items);
     expect(result.orderedIds, ['2', '6', '0', '3', '1', '4', '5']);
     expect(result.unassignedIds, ['1', '4']);
-    expect(result.unavailable, isFalse);
+    expect(result.failure, isNull);
   });
 
   test('keeps the existing order when assignments fail', () async {
@@ -69,7 +70,7 @@ void main() {
     final result = await sorter.sort('list', market, items);
     expect(result.orderedIds, ['0', '1', '2', '3', '4', '6', '5']);
     expect(result.unassignedIds, ['0', '1', '2', '3', '4', '6']);
-    expect(result.unavailable, isTrue);
+    expect(result.failure, contains('ungültige Antwort'));
   });
 
   test(
@@ -87,7 +88,36 @@ void main() {
       );
       expect(result.orderedIds, ['0', '1', '2', '3', '4', '6', '5']);
       expect(result.unassignedIds, ['0', '1', '2', '3', '4', '6']);
-      expect(result.unavailable, isFalse);
+      expect(result.failure, isNull);
     },
   );
+
+  for (final (status, code, message) in [
+    (429, 'budget', 'kontingent'),
+    (502, 'provider_auth', 'Anmeldung'),
+    (504, 'timeout', 'rechtzeitig'),
+    (502, 'invalid', 'ungültige Antwort'),
+  ]) {
+    test('$code reports the cause and preserves all open items', () async {
+      final sorter = MarketSorter(
+        (_, _, _) async => throw FunctionException(
+          status: status,
+          details: {'error': code},
+        ),
+      );
+      final result = await sorter.sort('list', market, items);
+      expect(result.failure, contains(message));
+      expect(result.orderedIds, ['0', '1', '2', '3', '4', '6', '5']);
+      expect(result.unassignedIds, ['0', '1', '2', '3', '4', '6']);
+    });
+  }
+
+  test('no valid matches preserve the snapshot and explain why', () async {
+    final sorter = MarketSorter(
+      (_, _, names) async => List.filled(names.length, null),
+    );
+    final result = await sorter.sort('list', market, items);
+    expect(result.failure, contains('keinen Artikel'));
+    expect(result.orderedIds, ['0', '1', '2', '3', '4', '6', '5']);
+  });
 }

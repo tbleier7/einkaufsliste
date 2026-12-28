@@ -37,7 +37,7 @@ final marketSorterProvider = Provider.autoDispose<MarketSorter>(
 typedef MarketSortResult = ({
   List<String> orderedIds,
   List<String> unassignedIds,
-  bool unavailable,
+  String? failure,
 });
 
 // <description>
@@ -64,14 +64,12 @@ class MarketSorter {
     final orderedIds = items.map((item) => item.id).toList();
     final openIds = open.map((item) => item.id).toList();
     if (open.isEmpty || market.categories.isEmpty) {
-      return (
-        orderedIds: orderedIds,
-        unassignedIds: openIds,
-        unavailable: false,
-      );
+      return (orderedIds: orderedIds, unassignedIds: openIds, failure: null);
     }
 
     final names = open.map((item) => item.name).toSet().toList();
+    MarketSortResult failed(String reason) =>
+        (orderedIds: orderedIds, unassignedIds: openIds, failure: reason);
     final List<Object?> assignments;
     try {
       assignments = await _assign(
@@ -84,17 +82,23 @@ class MarketSorter {
       }
     } on FunctionException catch (error) {
       if (error.status == 409) throw const MarketChanged();
-      return (
-        orderedIds: orderedIds,
-        unassignedIds: openIds,
-        unavailable: true,
-      );
+      final details = error.details;
+      return failed(switch (details is Map ? details['error'] : null) {
+        'budget' => 'Das Anfragekontingent des KI-Dienstes ist erschöpft.',
+        'provider_auth' => 'Die Anmeldung beim KI-Dienst ist fehlgeschlagen.',
+        'timeout' => 'Der KI-Dienst hat nicht rechtzeitig geantwortet.',
+        'invalid' => 'Der KI-Dienst hat eine ungültige Antwort geliefert.',
+        _ when error.status == 413 => 'Liste oder Katalog sind zu groß.',
+        _ when error.status == 401 || error.status == 403 =>
+          'Zugriff verweigert.',
+        _ => 'Der KI-Dienst ist derzeit nicht erreichbar.',
+      });
+    } on TimeoutException {
+      return failed('Der KI-Dienst hat nicht rechtzeitig geantwortet.');
+    } on FormatException {
+      return failed('Der KI-Dienst hat eine ungültige Antwort geliefert.');
     } on Exception {
-      return (
-        orderedIds: orderedIds,
-        unassignedIds: openIds,
-        unavailable: true,
-      );
+      return failed('Der KI-Dienst ist derzeit nicht erreichbar.');
     }
 
     final byName = Map<String, Object?>.fromIterables(names, assignments);
@@ -113,7 +117,9 @@ class MarketSorter {
           if (item.isChecked) item.id,
       ],
       unassignedIds: unassigned,
-      unavailable: false,
+      failure: unassigned.length == open.length
+          ? 'Der KI-Dienst konnte keinen Artikel zuordnen.'
+          : null,
     );
   }
 }

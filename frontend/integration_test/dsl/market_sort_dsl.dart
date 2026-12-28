@@ -5,18 +5,26 @@ import '../drivers/market_sort_driver.dart';
 
 const _driver = MarketSortDriver();
 
-Future<void> seedSortableMarket(String name) => _driver.seedMarket(name);
+Future<void> addCheckedMilk(String listId) =>
+    ItemDriver.instance.addItemViaRepo(listId, 'Milch', quantity: 3, checked: true);
+
+Future<void> addBakeryCategory(String market) => _driver.addCategory(market);
+
+Future<void> seedSortableMarket(String name, {bool live = false}) =>
+    _driver.seedMarket(name, live: live);
 
 Future<void> openListForMarketSort(
   WidgetTester tester,
   String listId, {
   Future<void> Function()? duringAssignment,
   bool failAssignment = false,
+  bool live = false,
 }) => _driver.openList(
   tester,
   listId,
   beforeAssignment: duringAssignment ?? () async {},
   failAssignment: failAssignment,
+  live: live,
 );
 
 Future<void> sortByMarket(WidgetTester tester, String market) =>

@@ -14,7 +14,70 @@ void main() {
   });
   tearDownAll(signOutTestUser);
 
-  testWidgets('cancelling market selection preserves the order', (tester) async {
+  if (const bool.fromEnvironment('LIVE_MARKET_AI')) {
+    testWidgets('Workers AI sorts by the selected market via Supabase', (
+      tester,
+    ) async {
+      final market = uniqueTestName('WorkersAI');
+      addTearDown(() => cleanUpTestMarkets({market}));
+      await seedSortableMarket(market, live: true);
+      const names = ['Salami', 'Batterien', 'Apfel', 'Mineralwasser'];
+      final list = await seedListWithItems(itemNames: names);
+      addTearDown(() => cleanupListById(list.id));
+      final initial = await currentItemsForList(list.id);
+      await reorderItemsViaRepo([
+        for (final name in names)
+          initial.singleWhere((item) => item.name == name).id,
+      ]);
+      await addCheckedMilk(list.id);
+      await openListForMarketSort(tester, list.id, live: true);
+      await waitForItemAbove(tester, 'Salami', 'Apfel');
+      await waitForItemAbove(tester, 'Mineralwasser', '3× Milch');
+      final before = await currentItemsForList(list.id);
+      await sortByMarket(tester, market);
+      await expectMarketSortNotice(tester, 'Nicht zugeordnet');
+      await expectMarketSortNotice(
+        tester,
+        'Bitte manuell einsortieren:\n• Batterien',
+      );
+      final sorted = (await currentItemsForList(list.id))
+        ..sort((a, b) => a.defaultOrder.compareTo(b.defaultOrder));
+      expect(sorted.map((i) => i.name), [
+        'Apfel',
+        'Salami',
+        'Mineralwasser',
+        'Batterien',
+        'Milch',
+      ]);
+      for (final item in sorted) {
+        final original = before.singleWhere((i) => i.id == item.id);
+        expect(item, original.copyWith(defaultOrder: item.defaultOrder));
+      }
+      expect(sorted.last.quantity, 3);
+      expect(sorted.last.isChecked, isTrue);
+      await dismissMarketSortNotice(tester);
+      await waitForItemAbove(tester, 'Apfel', 'Salami');
+      await reorderItemByDrag(tester, fromIndex: 0, by: const Offset(0, 150));
+      await waitForItemOrderPersisted(
+        tester,
+        list.id,
+        firstId: sorted[1].id,
+        secondId: sorted[0].id,
+      );
+      final second = uniqueTestName('Zweitmarkt');
+      addTearDown(() => cleanUpTestMarkets({second}));
+      await seedSortableMarket(second, live: true);
+      await sortByMarket(tester, second);
+      await expectMarketSortNotice(tester, 'Nicht zugeordnet');
+      expect(await currentItemsForList(list.id), unorderedEquals(sorted));
+      await dismissMarketSortNotice(tester);
+      await waitForItemAbove(tester, 'Apfel', 'Salami');
+    });
+  }
+
+  testWidgets('cancelling market selection preserves the order', (
+    tester,
+  ) async {
     final list = await seedListWithItems(itemNames: ['Batterien', 'Apfel']);
     addTearDown(() => cleanupListById(list.id));
     final before = await currentItemsForList(list.id);
@@ -72,6 +135,27 @@ void main() {
 
     await sortByMarket(tester, market);
     await expectMarketSortNotice(tester, 'KI nicht verfügbar');
+    await expectMarketSortNotice(tester, 'ungültige Antwort');
+    await expectMarketSortNotice(tester, '• Apfel');
+    expect(await currentItemsForList(list.id), unorderedEquals(before));
+  });
+
+  testWidgets('category edit during assignment cancels the save', (
+    tester,
+  ) async {
+    final market = uniqueTestName('Kategorieänderung');
+    addTearDown(() => cleanUpTestMarkets({market}));
+    await seedSortableMarket(market);
+    final list = await seedListWithItems(itemNames: ['Batterien', 'Apfel']);
+    addTearDown(() => cleanupListById(list.id));
+    final before = await currentItemsForList(list.id);
+    await openListForMarketSort(
+      tester,
+      list.id,
+      duringAssignment: () => addBakeryCategory(market),
+    );
+    await sortByMarket(tester, market);
+    await expectMarketSortNotice(tester, 'Liste oder Markt wurden geändert');
     expect(await currentItemsForList(list.id), unorderedEquals(before));
   });
 

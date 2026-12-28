@@ -210,6 +210,7 @@ class _ItemsScreenState extends ConsumerState<ItemsScreen> {
     if (market == null || !mounted) return;
 
     setState(() => _isSortingByMarket = true);
+    final previousDrag = _optimisticUnchecked;
     try {
       final listId = widget.listId;
       final sorter = ref.read(marketSorterProvider);
@@ -219,7 +220,7 @@ class _ItemsScreenState extends ConsumerState<ItemsScreen> {
       if (!mounted) return;
 
       final openCount = snapshot.where((item) => !item.isChecked).length;
-      if (!result.unavailable && result.unassignedIds.length < openCount) {
+      if (result.failure == null && result.unassignedIds.length < openCount) {
         final saved = await repository.saveMarketOrder(
           listId: listId,
           marketId: market.id,
@@ -228,7 +229,13 @@ class _ItemsScreenState extends ConsumerState<ItemsScreen> {
           orderedIds: result.orderedIds,
         );
         if (!saved) throw const MarketChanged();
-        if (mounted) ref.invalidate(itemsStreamProvider(listId));
+        if (mounted) {
+          // A delayed realtime echo must not keep an older drag on screen.
+          if (identical(_optimisticUnchecked, previousDrag)) {
+            setState(() => _optimisticUnchecked = null);
+          }
+          ref.invalidate(itemsStreamProvider(listId));
+        }
       }
 
       if (!mounted || result.unassignedIds.isEmpty) return;
@@ -238,13 +245,15 @@ class _ItemsScreenState extends ConsumerState<ItemsScreen> {
         context: context,
         builder: (context) => AlertDialog(
           title: Text(
-            result.unavailable ? 'KI nicht verfügbar' : 'Nicht zugeordnet',
+            result.failure != null ? 'KI nicht verfügbar' : 'Nicht zugeordnet',
           ),
           content: SingleChildScrollView(
             child: Text(
               [
-                if (result.unavailable)
+                if (result.failure case final reason?) ...[
+                  reason,
                   'Die bisherige Reihenfolge bleibt erhalten.',
+                ],
                 'Bitte manuell einsortieren:',
                 for (final id in result.unassignedIds) '• ${namesById[id]}',
               ].join('\n'),

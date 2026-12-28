@@ -31,9 +31,13 @@ class ItemDriver {
   // ---------- Repository-direct seed / teardown / inspection ----------
 
   Future<void> addItemViaRepo(String listId, String name,
-      {int quantity = 1}) async {
+      {int quantity = 1, bool checked = false}) async {
     final repo = await _repo;
     await repo.addItem(listId, name, quantity: quantity);
+    if (checked) {
+      final item = (await repo.readItems(listId)).singleWhere((i) => i.name == name);
+      await repo.toggleCheck(item.id, false);
+    }
   }
 
   /// Idempotent — swallows errors so a tearDown can call this even when the
