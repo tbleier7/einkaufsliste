@@ -69,14 +69,14 @@ class MarketSorter {
 
     final names = open.map((item) => item.name).toSet().toList();
     MarketSortResult failed(String reason) =>
-        (orderedIds: orderedIds, unassignedIds: openIds, failure: reason);
+        (orderedIds: orderedIds, unassignedIds: const [], failure: reason);
     final List<Object?> assignments;
     try {
       assignments = await _assign(
         listId,
         market,
         names,
-      ).timeout(const Duration(seconds: 20));
+      ).timeout(const Duration(seconds: 40));
       if (assignments.length != names.length) {
         throw const FormatException('Wrong number of market assignments');
       }
@@ -88,7 +88,13 @@ class MarketSorter {
         'provider_auth' => 'Die Anmeldung beim KI-Dienst ist fehlgeschlagen.',
         'timeout' => 'Der KI-Dienst hat nicht rechtzeitig geantwortet.',
         'invalid' => 'Der KI-Dienst hat eine ungültige Antwort geliefert.',
+        'configuration' => 'Der KI-Dienst ist noch nicht eingerichtet.',
+        'provider_request' => 'Der KI-Dienst hat die Sortieranfrage abgelehnt.',
+        'backend' => 'Die Liste oder der Markt konnten nicht geladen werden.',
         _ when error.status == 413 => 'Liste oder Katalog sind zu groß.',
+        _ when error.status == 400 => 'Die Sortieranfrage ist ungültig.',
+        _ when error.status == 404 =>
+          'Der Sortierdienst ist nicht eingerichtet.',
         _ when error.status == 401 || error.status == 403 =>
           'Zugriff verweigert.',
         _ => 'Der KI-Dienst ist derzeit nicht erreichbar.',
@@ -117,9 +123,7 @@ class MarketSorter {
           if (item.isChecked) item.id,
       ],
       unassignedIds: unassigned,
-      failure: unassigned.length == open.length
-          ? 'Der KI-Dienst konnte keinen Artikel zuordnen.'
-          : null,
+      failure: null,
     );
   }
 }

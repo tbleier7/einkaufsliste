@@ -69,7 +69,7 @@ void main() {
     );
     final result = await sorter.sort('list', market, items);
     expect(result.orderedIds, ['0', '1', '2', '3', '4', '6', '5']);
-    expect(result.unassignedIds, ['0', '1', '2', '3', '4', '6']);
+    expect(result.unassignedIds, isEmpty);
     expect(result.failure, contains('ungültige Antwort'));
   });
 
@@ -97,27 +97,32 @@ void main() {
     (502, 'provider_auth', 'Anmeldung'),
     (504, 'timeout', 'rechtzeitig'),
     (502, 'invalid', 'ungültige Antwort'),
+    (503, 'configuration', 'eingerichtet'),
+    (502, 'provider_request', 'abgelehnt'),
+    (503, 'backend', 'geladen'),
   ]) {
     test('$code reports the cause and preserves all open items', () async {
       final sorter = MarketSorter(
-        (_, _, _) async => throw FunctionException(
-          status: status,
-          details: {'error': code},
-        ),
+        (_, _, _) async =>
+            throw FunctionException(status: status, details: {'error': code}),
       );
       final result = await sorter.sort('list', market, items);
       expect(result.failure, contains(message));
       expect(result.orderedIds, ['0', '1', '2', '3', '4', '6', '5']);
-      expect(result.unassignedIds, ['0', '1', '2', '3', '4', '6']);
+      expect(result.unassignedIds, isEmpty);
     });
   }
 
-  test('no valid matches preserve the snapshot and explain why', () async {
-    final sorter = MarketSorter(
-      (_, _, names) async => List.filled(names.length, null),
-    );
-    final result = await sorter.sort('list', market, items);
-    expect(result.failure, contains('keinen Artikel'));
-    expect(result.orderedIds, ['0', '1', '2', '3', '4', '6', '5']);
-  });
+  test(
+    'no valid matches preserve the snapshot without a service error',
+    () async {
+      final sorter = MarketSorter(
+        (_, _, names) async => List.filled(names.length, null),
+      );
+      final result = await sorter.sort('list', market, items);
+      expect(result.failure, isNull);
+      expect(result.unassignedIds, ['0', '1', '2', '3', '4', '6']);
+      expect(result.orderedIds, ['0', '1', '2', '3', '4', '6', '5']);
+    },
+  );
 }

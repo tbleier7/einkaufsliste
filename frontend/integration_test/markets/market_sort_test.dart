@@ -134,9 +134,28 @@ void main() {
     await openListForMarketSort(tester, list.id, failAssignment: true);
 
     await sortByMarket(tester, market);
-    await expectMarketSortNotice(tester, 'KI nicht verfügbar');
+    await expectMarketSortNotice(tester, 'Marktsortierung fehlgeschlagen');
     await expectMarketSortNotice(tester, 'ungültige Antwort');
-    await expectMarketSortNotice(tester, '• Apfel');
+    expect(find.textContaining('Bitte manuell einsortieren'), findsNothing);
+    expect(find.textContaining('• Apfel'), findsNothing);
+    expect(await currentItemsForList(list.id), unorderedEquals(before));
+  });
+
+  testWidgets('no matches have a separate notice and preserve the order', (
+    tester,
+  ) async {
+    final market = uniqueTestName('Ohne Zuordnung');
+    addTearDown(() => cleanUpTestMarkets({market}));
+    await seedSortableMarket(market);
+    final list = await seedListWithItems(itemNames: ['Batterien', 'Umschläge']);
+    addTearDown(() => cleanupListById(list.id));
+    final before = await currentItemsForList(list.id);
+    await openListForMarketSort(tester, list.id);
+
+    await sortByMarket(tester, market);
+    await expectMarketSortNotice(tester, 'Keine Artikel zugeordnet');
+    await expectMarketSortNotice(tester, 'keinen offenen Artikel');
+    expect(find.textContaining('Bitte manuell einsortieren'), findsNothing);
     expect(await currentItemsForList(list.id), unorderedEquals(before));
   });
 

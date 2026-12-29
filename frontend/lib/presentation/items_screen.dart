@@ -238,27 +238,40 @@ class _ItemsScreenState extends ConsumerState<ItemsScreen> {
         }
       }
 
-      if (!mounted || result.unassignedIds.isEmpty) return;
+      if (!mounted ||
+          (result.failure == null && result.unassignedIds.isEmpty)) {
+        return;
+      }
       setState(() => _isSortingByMarket = false);
       final namesById = {for (final item in snapshot) item.id: item.name};
+      final allUnassigned = result.unassignedIds.length == openCount;
+      final (title, message) = switch (result.failure) {
+        final reason? => (
+          'Marktsortierung fehlgeschlagen',
+          '$reason\nDie bisherige Reihenfolge bleibt erhalten.',
+        ),
+        null when market.categories.isEmpty => (
+          'Keine Kategorien',
+          'Für ${market.name} sind noch keine Kategorien hinterlegt.',
+        ),
+        null when allUnassigned => (
+          'Keine Artikel zugeordnet',
+          'Für keinen offenen Artikel wurde eine passende Kategorie in '
+              '${market.name} gefunden. Die bisherige Reihenfolge bleibt erhalten.',
+        ),
+        null => (
+          'Nicht zugeordnet',
+          [
+            'Bitte manuell einsortieren:',
+            for (final id in result.unassignedIds) '• ${namesById[id]}',
+          ].join('\n'),
+        ),
+      };
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text(
-            result.failure != null ? 'KI nicht verfügbar' : 'Nicht zugeordnet',
-          ),
-          content: SingleChildScrollView(
-            child: Text(
-              [
-                if (result.failure case final reason?) ...[
-                  reason,
-                  'Die bisherige Reihenfolge bleibt erhalten.',
-                ],
-                'Bitte manuell einsortieren:',
-                for (final id in result.unassignedIds) '• ${namesById[id]}',
-              ].join('\n'),
-            ),
-          ),
+          title: Text(title),
+          content: SingleChildScrollView(child: Text(message)),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),

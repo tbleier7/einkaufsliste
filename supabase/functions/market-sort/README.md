@@ -13,14 +13,15 @@ Die Zugangsdaten gehören ausschließlich in die Supabase-Funktionsumgebung.
 Die Funktion prüft den Aufrufer bei Supabase Auth und liest Markt und Liste
 mit dessen Zugriffsrechten. Der KI-Endpunkt erhält Artikelnamen und
 Kategorienamen, Beschreibungen und Beispiele sowie temporäre Kategorieindizes.
-Pro Aufruf sind bis zu 80 verschiedene Artikelnamen, 40 Kategorien, 24.000 Byte
-Eingabe und 2.048 Ausgabetokens vorgesehen. Das serverseitige Zeitlimit beträgt
-15 Sekunden. Pro Sortierung gibt es höchstens einen Aufruf im JSON-Modus.
-Nur vollständige Antworten mit `finish_reason=stop` werden ausgewertet.
-Bei HTTP 429 (Kontingent), 401/403 (Anbieteranmeldung), Zeitüberschreitung
-oder ungültiger Antwort meldet die App die Ursache und speichert keine Änderung.
-Keine Wiederholung, kein kostenpflichtiger Ersatzdienst. Bei der Diagnose
-weder Header noch Anfrage- oder Antwortinhalte protokollieren.
+Pro Sortierung sind bis zu 160 verschiedene Artikelnamen, 40 Kategorien und
+24.000 Byte für die Anfrage an Supabase sowie jede Eingabe an Cloudflare
+vorgesehen. Die Funktion verarbeitet Gruppen von höchstens 20 Artikeln und bis
+zu vier Gruppen gleichzeitig. Das serverseitige Zeitlimit beträgt insgesamt
+35 Sekunden. Nur vollständige Antworten mit `finish_reason=stop` und gültigen
+Kategorieindizes werden ausgewertet. Wenn eine Gruppe fehlschlägt, meldet die
+App die Ursache und behält die bisherige Reihenfolge. Eine erfolgreiche
+Antwort kann null für Artikel ohne passende Kategorie enthalten.
+Bei der Diagnose weder Header noch Anfrage- oder Antwortinhalte protokollieren.
 
 Zuerst `market-sort` mit aktiver JWT-Prüfung bereitstellen, anschließend
 `20261228120000_retire_market_sort_quota.sql` anwenden. Die alten Zähler
