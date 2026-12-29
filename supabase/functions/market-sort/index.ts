@@ -16,6 +16,10 @@ function failure(status: number, error = "market_sort_unavailable") {
   return Response.json({ error }, { status });
 }
 
+function catalogKey(name: string) {
+  return name.normalize("NFC").trim().toLocaleLowerCase("de-DE");
+}
+
 export async function handle(request: Request) {
   if (request.method !== "POST") return failure(405, "invalid_request");
   const authorization = request.headers.get("Authorization");
@@ -26,7 +30,7 @@ export async function handle(request: Request) {
   const endpoint = Deno.env.get("MARKET_SORT_AI_URL");
   const key = Deno.env.get("MARKET_SORT_AI_KEY");
   const model = Deno.env.get("MARKET_SORT_AI_MODEL");
-  if (!url || !apikey || !endpoint?.startsWith("https://") || !key || !model) {
+  if (!url || !apikey) {
     return failure(503, "configuration");
   }
 
@@ -82,6 +86,31 @@ export async function handle(request: Request) {
       return Response.json({ assignments: names.map(() => null) });
     }
     if (categories.length > maxCategories) return failure(413);
+    const exampleCategories = new Map<string, string | null>();
+    for (const { id, name, examples } of categories) {
+      for (const label of [name, ...examples.split(/[,;\r\n]/)]) {
+        const labelKey = catalogKey(label);
+        if (!labelKey) continue;
+        const existing = exampleCategories.get(labelKey);
+        exampleCategories.set(
+          labelKey,
+          existing === undefined || existing === id ? id : null,
+        );
+      }
+    }
+
+    const assignments: (string | null)[] = [];
+    const remaining: { name: string; index: number }[] = [];
+    for (const [index, name] of names.entries()) {
+      const category = exampleCategories.get(catalogKey(name)) ?? null;
+      assignments.push(category);
+      if (category === null) remaining.push({ name, index });
+    }
+    if (remaining.length === 0) return Response.json({ assignments });
+    if (!endpoint?.startsWith("https://") || !key || !model) {
+      return failure(503, "configuration");
+    }
+
     const catalog = categories.map((
       { name, description, examples },
       index,
@@ -92,11 +121,14 @@ export async function handle(request: Request) {
       examples,
     }));
     const batches = [];
-    for (let start = 0; start < names.length; start += batchSize) {
-      const items = names.slice(start, start + batchSize);
-      const prompt = JSON.stringify({ items, categories: catalog });
+    for (let start = 0; start < remaining.length; start += batchSize) {
+      const items = remaining.slice(start, start + batchSize);
+      const prompt = JSON.stringify({
+        items: items.map(({ name }) => name),
+        categories: catalog,
+      });
       if (encoder.encode(prompt).length > maxPromptBytes) return failure(413);
-      batches.push({ prompt, length: items.length });
+      batches.push({ prompt, items });
     }
 
     const classify = async (batch: { prompt: string; length: number }) => {
@@ -169,14 +201,20 @@ export async function handle(request: Request) {
       );
     };
 
-    const assignments: (string | null)[] = [];
     for (let start = 0; start < batches.length; start += parallelBatches) {
+      const group = batches.slice(start, start + parallelBatches);
       const results = await Promise.all(
-        batches.slice(start, start + parallelBatches).map(classify),
+        group.map(({ prompt, items }) =>
+          classify({ prompt, length: items.length })
+        ),
       );
-      for (const result of results) {
+      for (const [batchIndex, result] of results.entries()) {
         if (result instanceof Response) return result;
-        assignments.push(...result);
+        for (
+          const [itemIndex, { index }] of group[batchIndex].items.entries()
+        ) {
+          assignments[index] = result[itemIndex];
+        }
       }
     }
     return Response.json({ assignments });

@@ -11,8 +11,10 @@ und über die Supabase Management API als Edge Function Secrets setzen.
 
 Die Zugangsdaten gehören ausschließlich in die Supabase-Funktionsumgebung.
 Die Funktion prüft den Aufrufer bei Supabase Auth und liest Markt und Liste
-mit dessen Zugriffsrechten. Der KI-Endpunkt erhält Artikelnamen und
-Kategorienamen, Beschreibungen und Beispiele sowie temporäre Kategorieindizes.
+mit dessen Zugriffsrechten. Eindeutige Übereinstimmungen mit Kategorienamen
+oder Katalogbeispielen werden direkt verwendet. Der KI-Endpunkt erhält die
+übrigen Artikelnamen und die Kategorienamen, Beschreibungen und Beispiele
+sowie temporäre Kategorieindizes.
 Pro Sortierung sind bis zu 160 verschiedene Artikelnamen, 40 Kategorien und
 24.000 Byte für die Anfrage an Supabase sowie jede Eingabe an Cloudflare
 vorgesehen. Die Funktion verarbeitet Gruppen von höchstens 20 Artikeln und bis

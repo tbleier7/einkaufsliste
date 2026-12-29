@@ -7,7 +7,7 @@ Deno.test("market-sort validates responses and allows requests 11 and 51", async
     name,
     id: "private-" + i,
     description: "",
-    examples: i === 1 ? "Salami" : "",
+    examples: i === 1 ? "Aufschnitt" : "",
   }));
   const endpoint = "https://example.invalid/chat";
   const original = globalThis.fetch;
@@ -17,6 +17,7 @@ Deno.test("market-sort validates responses and allows requests 11 and 51", async
   let content = '{"assignments":[1,null,0,2]}';
   const received: string[][] = [];
   let batchResponse = false;
+  let latestItems: string[] = [];
   globalThis.fetch = async (input, init) => {
     const url = String(input);
     if (url.endsWith("/auth/v1/user")) return Response.json({});
@@ -30,13 +31,13 @@ Deno.test("market-sort validates responses and allows requests 11 and 51", async
     ) throw Error("Unexpected request");
     calls++;
     if (status === 0) throw new DOMException("", "TimeoutError");
+    const { messages } = JSON.parse(String(init?.body));
+    latestItems = JSON.parse(messages[1].content).items;
     let responseContent = content;
     if (batchResponse) {
-      const { messages } = JSON.parse(String(init?.body));
-      const { items } = JSON.parse(messages[1].content);
-      received.push(items);
+      received.push(latestItems);
       responseContent = JSON.stringify({
-        assignments: items.map((item: string) => Number(item) % 3),
+        assignments: latestItems.map((item) => Number(item) % 3),
       });
     }
     return Response.json(
@@ -125,6 +126,33 @@ Deno.test("market-sort validates responses and allows requests 11 and 51", async
       413,
       Array(161).fill("a"),
     );
+
+    batchResponse = false;
+    categories[0].examples = "Äpfel, Apfel";
+    categories[1].examples = "Salami; Apfel\nKäse";
+    content = '{"assignments":[null,0]}';
+    await check(
+      {
+        assignments: ["private-1", null, "private-0", "private-0"],
+      },
+      200,
+      ["  SALAMI  ", "Batterien", "Apfel", "A\u0308pfel"],
+    );
+    if (JSON.stringify(latestItems) !== '["Batterien","Apfel"]') {
+      throw Error("Only uncertain names should be sent to the model");
+    }
+
+    const before = calls;
+    Deno.env.delete("MARKET_SORT_AI_KEY");
+    await check(
+      {
+        assignments: ["private-1", "private-0"],
+      },
+      200,
+      ["Salami", "Obst"],
+    );
+    if (calls !== before) throw Error("Exact matches should skip the model");
+    await check({ error: "configuration" }, 503, ["Batterien"]);
   } finally {
     globalThis.fetch = original;
     for (const [key, value] of previous) {
