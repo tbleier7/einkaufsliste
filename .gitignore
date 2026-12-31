@@ -4,9 +4,33 @@
 # Obsolete Claude project state must not be reintroduced.
 .claude/
 
-# Machine-local Codex overrides and credentials stay outside version control.
+# Machine-local tooling may contain credentials or launch arguments.
+.codex/config.toml
 .codex/*.local.toml
 .codex/secrets/
+.vscode/launch.json
+
+# Local environment values. Keep sanitized templates available.
+.env
+.env.*
+!.env.example
+
+# Signing material and private builds containing the automatic login.
+key.properties
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+*.apk
+*.aab
+
+# Firebase credentials and interrupted imports into the working tree.
+*service-account*.json
+*firebase-adminsdk*.json
+firebase-private-*/
+.secret-import-*/
 
 # Python validation helpers.
 __pycache__/

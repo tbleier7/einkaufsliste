@@ -65,7 +65,7 @@ def refresh_local():
     for path, content in files.items():
         if path.is_symlink():
             raise RuntimeError(f"Refusing symlink: {path.name}")
-        with tempfile.TemporaryDirectory(dir=path.parent) as temp:
+        with tempfile.TemporaryDirectory(prefix=".secret-import-", dir=path.parent) as temp:
             staged = Path(temp) / "config"
             staged.write_bytes(content)
             os.replace(staged, path)

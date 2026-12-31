@@ -49,3 +49,6 @@ android/app/google-services.json
 android/app/release.keystore
 android/key.properties
 dart_defines.json
+dart_defines.*.json
+!dart_defines.example.json
+/lib/firebase_options.dart
