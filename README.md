@@ -14,6 +14,26 @@ flutter analyze
 flutter test
 ```
 
+### Windows-Setup mit Doppler
+
+Auf einem eingerichteten Rechner genügen nach `git pull` die Befehle
+`just penpot-setup` für die [Penpot-CLI](scripts/penpot/README.md) oder
+`just setup` für die gesamte Entwicklungsumgebung.
+
+Auf einem neuen Windows-Rechner mit WinGet im Projektstamm ausführen
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File setup.ps1
+```
+
+Das Skript installiert fehlende Werkzeuge einschließlich Git und just.
+Das vollständige Setup benötigt Zugriff auf das Doppler-Projekt
+`einkaufsliste/dev`. Falls die Anmeldung fehlt, nach der Installation
+der Doppler-CLI ein neues Terminal öffnen, `doppler login` ausführen und
+`just setup` wiederholen. Dabei werden die lokalen Android- und Flutter-
+Konfigurationen aus Doppler aktualisiert. Android-Lizenzen interaktiv
+bestätigen. Mit `just devices` die verfügbaren Geräte anzeigen.
+
 ## Auf Android starten
 
 1. Ein eigenes Firebase-Projekt für die Android-App `de.bleier.einkaufsliste` einrichten und die zugehörige `google-services.json` in `frontend/android/app/` ablegen. Firebase liest die Konfiguration beim Start aus den Android-Ressourcen.

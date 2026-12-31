@@ -1,0 +1,9 @@
+{
+  "name": "einkaufsliste-penpot",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@ai-dala/penpot-headless": "0.3.0",
+    "@modelcontextprotocol/sdk": "1.29.0"
+  }
+}

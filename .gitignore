@@ -5,6 +5,8 @@
 .claude/
 
 # Machine-local tooling may contain credentials or launch arguments.
+/scripts/penpot/node_modules/
+/scripts/penpot-windows.zip
 .codex/config.toml
 .codex/*.local.toml
 .codex/secrets/
