@@ -12,7 +12,7 @@ void main() {
           isA<StateError>().having(
             (error) => error.message,
             'message',
-            contains('TEST_EMAIL'),
+            contains('APP_ENV=dev'),
           ),
         ),
       );

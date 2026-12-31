@@ -47,6 +47,32 @@ void main() {
   });
 
   group('AuthRepository.autoSignIn', () {
+    test(
+      'replaces a cached session from a different account locally',
+      () async {
+        final previous = MockSession();
+        final user = MockUser();
+        when(() => previous.user).thenReturn(user);
+        when(() => user.email).thenReturn('other@example.invalid');
+        final current = MockSession();
+        when(() => current.isExpired).thenReturn(false);
+        when(() => mockAuth.currentSession).thenReturn(previous);
+        when(
+          () => mockAuth.signOut(scope: SignOutScope.local),
+        ).thenAnswer((_) async {});
+        when(
+          () => mockAuth.signInWithPassword(
+            email: 'test@test.com',
+            password: 'secret',
+          ),
+        ).thenAnswer((_) async => AuthResponse(session: current));
+
+        await repo.ensureSession();
+
+        verify(() => mockAuth.signOut(scope: SignOutScope.local)).called(1);
+      },
+    );
+
     test('skips sign-in when session is already valid', () async {
       final session = MockSession();
       final user = MockUser();

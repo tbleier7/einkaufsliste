@@ -2,14 +2,11 @@
 
 Zuerst die Migration `20261227160000_save_market_item_order.sql` anwenden.
 Die Edge Function `market-sort` nutzt Cloudflare Workers AI im kostenlosen
-Tarif. In Doppler im Projekt `einkaufsliste` die Werte nur im Speicher lesen
-und über die Supabase Management API als Edge Function Secrets setzen.
-
-- `MARKET_SORT_AI_URL` ist `https://api.cloudflare.com/client/v4/accounts/<CLOUDFLARE_ACCOUNT_ID>/ai/v1/chat/completions`.
-- `MARKET_SORT_AI_KEY` erhält den Wert von `CLOUDFLARE_WORKERS_AI_API_TOKEN`.
-- `MARKET_SORT_AI_MODEL` ist `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
-
-Die Zugangsdaten gehören ausschließlich in die Supabase-Funktionsumgebung.
+Tarif. Die drei Werte in Doppler unter `einkaufsliste/prd` pflegen.
+`MARKET_SORT_AI_URL` bezeichnet den Cloudflare-Endpunkt für Chat Completions,
+`MARKET_SORT_AI_KEY` den Workers-AI-Token und `MARKET_SORT_AI_MODEL` das Modell.
+Die lokale Verteilung ist im [Projekt](../../../README.md#secret-verteilung) beschrieben.
+Der Abgleich vergleicht die Prüfsummen und überträgt nur geänderte Edge-Werte.
 Die Funktion prüft den Aufrufer bei Supabase Auth und liest Markt und Liste
 mit dessen Zugriffsrechten. Eindeutige Übereinstimmungen mit Kategorienamen
 oder Katalogbeispielen werden direkt verwendet. Der KI-Endpunkt erhält die

@@ -9,13 +9,15 @@ import 'seed_namespace.dart';
 
 export 'seed_namespace.dart' show seedNamespace;
 
-const testUserEmail = String.fromEnvironment('TEST_EMAIL');
-const testUserPassword = String.fromEnvironment('TEST_PASSWORD');
+const testUserEmail = String.fromEnvironment('APP_EMAIL');
+const testUserPassword = String.fromEnvironment('APP_PASSWORD');
 
 Future<void> signInTestUser({bool sweepOrphans = true}) async {
-  if (testUserEmail.isEmpty || testUserPassword.isEmpty) {
+  if (const String.fromEnvironment('APP_ENV') != 'dev' ||
+      testUserEmail.isEmpty ||
+      testUserPassword.isEmpty) {
     throw StateError(
-      'TEST_EMAIL and TEST_PASSWORD are required for live acceptance tests. '
+      'APP_ENV=dev, APP_EMAIL and APP_PASSWORD are required for live tests. '
       'Pass --dart-define-from-file=dart_defines.json.',
     );
   }

@@ -79,8 +79,8 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
-          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+          APP_EMAIL: ${{ secrets.APP_EMAIL }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
         run: python3 ../.github/scripts/write_build_config.py --mode test --output dart_defines.json
 
       # google-services.json is gitignored (Firebase Android config) —
@@ -192,8 +192,8 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          HOUSEHOLD_EMAIL: ${{ secrets.HOUSEHOLD_EMAIL }}
-          HOUSEHOLD_PASSWORD: ${{ secrets.HOUSEHOLD_PASSWORD }}
+          APP_EMAIL: ${{ secrets.APP_EMAIL }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
         run: python3 ../.github/scripts/write_build_config.py --mode release --output dart_defines.json
 
       # google-services.json is gitignored (Firebase Android config) —

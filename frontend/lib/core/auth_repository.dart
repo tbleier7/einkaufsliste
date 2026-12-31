@@ -1,5 +1,5 @@
 // <module>
-// Restores the household session before backend reads, refreshing persisted
+// Restores the configured account before backend reads, refreshing persisted
 // sessions before signing in and keeping transient failures safe to retry.
 // </module>
 
@@ -8,8 +8,8 @@ import 'dart:async';
 import 'package:einkaufsliste/core/backend_failure.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-const _kHouseholdEmail = String.fromEnvironment('HOUSEHOLD_EMAIL');
-const _kHouseholdPassword = String.fromEnvironment('HOUSEHOLD_PASSWORD');
+const _appEmail = String.fromEnvironment('APP_EMAIL');
+const _appPassword = String.fromEnvironment('APP_PASSWORD');
 
 // <description>
 // Restores a usable session, shares concurrent attempts and preserves refresh
@@ -18,8 +18,8 @@ const _kHouseholdPassword = String.fromEnvironment('HOUSEHOLD_PASSWORD');
 class AuthRepository {
   AuthRepository(
     SupabaseClient client, {
-    String email = _kHouseholdEmail,
-    String password = _kHouseholdPassword,
+    String email = _appEmail,
+    String password = _appPassword,
     Duration requestTimeout = const Duration(seconds: 10),
   }) : _auth = client.auth,
        _email = email,
@@ -76,7 +76,14 @@ class AuthRepository {
   }
 
   Future<void> _restoreSession() async {
-    final session = _auth.currentSession;
+    var session = _auth.currentSession;
+    // Older debug installations may still have the household session.
+    if (session != null &&
+        session.user.email != null &&
+        session.user.email!.toLowerCase() != _email.toLowerCase()) {
+      await _auth.signOut(scope: SignOutScope.local);
+      session = null;
+    }
     if (session != null && !session.isExpired) return;
 
     if (session?.refreshToken != null) {
