@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:einkaufsliste/core/market_catalog/market_catalog.dart';
 import 'package:einkaufsliste/presentation/market_catalog_screen.dart';
 import 'package:einkaufsliste/presentation/reorderable_drag_handle.dart';
@@ -30,29 +32,57 @@ void main() {
     );
   });
 
-  testWidgets('dragging saves the new category order', (tester) async {
+  testWidgets('dropped order survives a delayed write and a stale read', (
+    tester,
+  ) async {
+    final write = Completer<void>();
     final repository = _Catalog()..addDrinks();
     await _open(tester, repository);
-    final handle = find.descendant(
-      of: find.widgetWithText(ListTile, 'Getränke'),
-      matching: find.byType(ReorderableDragHandle),
-    );
-    final gesture = await tester.startGesture(tester.getCenter(handle));
-    for (var step = 0; step < 10; step++) {
-      await gesture.moveBy(const Offset(0, -9));
-      await tester.pump(const Duration(milliseconds: 30));
-    }
-    await gesture.up();
-    await tester.pumpAndSettle();
+    repository
+      ..beforeMove = write.future
+      ..nextRead = repository.market;
 
-    expect(repository.market.categories.map((category) => category.name), [
-      'Getränke',
-      'Obst',
-    ]);
+    await _dragDrinksAboveFruit(tester);
+    _expectAbove(tester, 'Getränke', 'Obst');
+    expect(repository.market.categories.first.name, 'Obst');
+
+    write.complete();
+    await tester.pumpAndSettle();
+    _expectAbove(tester, 'Getränke', 'Obst');
+    expect(repository.market.categories.first.name, 'Getränke');
+    expect(find.byType(ReorderableDragStartListener), findsNothing);
+
+    await tester.tap(find.byTooltip('Aktualisieren'));
+    await tester.pumpAndSettle();
+    _expectAbove(tester, 'Getränke', 'Obst');
+    expect(find.byType(ReorderableDragStartListener), findsNWidgets(2));
+
+    repository.addDairy();
+    await tester.tap(find.byTooltip('Aktualisieren'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kühlregal'), findsOneWidget);
+  });
+
+  testWidgets('a failed category move restores the confirmed order', (
+    tester,
+  ) async {
+    final write = Completer<void>();
+    final repository = _Catalog()
+      ..addDrinks()
+      ..beforeMove = write.future;
+    await _open(tester, repository);
+
+    await _dragDrinksAboveFruit(tester);
+    _expectAbove(tester, 'Getränke', 'Obst');
+
+    write.completeError(StateError('write failed'));
+    await tester.pumpAndSettle();
+    _expectAbove(tester, 'Obst', 'Getränke');
     expect(
-      tester.getTopLeft(find.text('Getränke')).dy,
-      lessThan(tester.getTopLeft(find.text('Obst')).dy),
+      find.text('Die Änderung konnte nicht gespeichert werden.'),
+      findsOneWidget,
     );
+    expect(find.byType(ReorderableDragStartListener), findsNWidgets(2));
   });
 
   testWidgets('a conflicting change refreshes the market and reports it', (
@@ -76,6 +106,27 @@ void main() {
     expect(find.text('Getränke'), findsOneWidget);
     expect(find.text('Kühlregal'), findsNothing);
   });
+}
+
+Future<void> _dragDrinksAboveFruit(WidgetTester tester) async {
+  final handle = find.descendant(
+    of: find.widgetWithText(ListTile, 'Getränke'),
+    matching: find.byType(ReorderableDragHandle),
+  );
+  final gesture = await tester.startGesture(tester.getCenter(handle));
+  for (var step = 0; step < 10; step++) {
+    await gesture.moveBy(const Offset(0, -9));
+    await tester.pump(const Duration(milliseconds: 30));
+  }
+  await gesture.up();
+  await tester.pumpAndSettle();
+}
+
+void _expectAbove(WidgetTester tester, String first, String second) {
+  expect(
+    tester.getTopLeft(find.text(first)).dy,
+    lessThan(tester.getTopLeft(find.text(second)).dy),
+  );
 }
 
 Future<void> _open(WidgetTester tester, _Catalog repository) async {
@@ -103,9 +154,16 @@ class _Catalog extends Fake implements MarketCatalogRepository {
     ),
   ];
   bool conflictOnSave = false;
+  Future<void>? beforeMove;
+  Market? nextRead;
+  int _revision = 0;
 
-  Market get market =>
-      Market(id: 'market', name: 'Rewe', categories: _categories);
+  Market get market => Market(
+    id: 'market',
+    name: 'Rewe',
+    categories: _categories,
+    revision: _revision,
+  );
 
   void addDrinks() => _categories.add(
     const MarketCategory(
@@ -116,8 +174,24 @@ class _Catalog extends Fake implements MarketCatalogRepository {
     ),
   );
 
+  void addDairy() {
+    _categories.add(
+      const MarketCategory(
+        id: 'dairy',
+        name: 'Kühlregal',
+        description: '',
+        examples: '',
+      ),
+    );
+    _revision++;
+  }
+
   @override
-  Future<List<Market>> readMarkets() async => [market];
+  Future<List<Market>> readMarkets() async {
+    final snapshot = nextRead ?? market;
+    nextRead = null;
+    return [snapshot];
+  }
 
   @override
   Future<void> saveCategory(
@@ -140,7 +214,9 @@ class _Catalog extends Fake implements MarketCatalogRepository {
 
   @override
   Future<void> moveCategory(Market market, int from, int to) async {
+    await beforeMove;
     final moved = _categories.removeAt(from);
     _categories.insert(to, moved);
+    _revision++;
   }
 }

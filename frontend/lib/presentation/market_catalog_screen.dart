@@ -22,14 +22,33 @@ class MarketCatalogScreen extends ConsumerStatefulWidget {
 }
 
 // <description>
-// Coordinates forms, confirmations and catalog refresh after edits.
+// Coordinates forms and confirmations and keeps dropped categories in place
+// while a newer catalog revision is pending.
 // </description>
 class _MarketCatalogScreenState extends ConsumerState<MarketCatalogScreen> {
   bool _saving = false;
+  Market? _pendingCategoryOrder;
+
+  bool get _editingLocked => _saving || _pendingCategoryOrder != null;
+
+  bool _hasNewerCatalog(List<Market>? markets) {
+    final pending = _pendingCategoryOrder;
+    return pending != null &&
+        markets != null &&
+        !markets.any(
+          (market) =>
+              market.id == pending.id && market.revision <= pending.revision,
+        );
+  }
 
   @override
   Widget build(BuildContext context) {
     final catalog = ref.watch(marketCatalogProvider);
+    ref.listen(marketCatalogProvider, (_, next) {
+      if (!_saving && _hasNewerCatalog(next.asData?.value)) {
+        setState(() => _pendingCategoryOrder = null);
+      }
+    });
     final market = catalog.value
         ?.where((market) => market.id == widget.marketId)
         .firstOrNull;
@@ -75,7 +94,7 @@ class _MarketCatalogScreenState extends ConsumerState<MarketCatalogScreen> {
               !catalog.hasError &&
               (!editingMarket || market != null)
           ? FloatingActionButton(
-              onPressed: _saving
+              onPressed: _editingLocked
                   ? null
                   : () =>
                         market == null ? _editMarket() : _editCategory(market),
@@ -98,7 +117,7 @@ class _MarketCatalogScreenState extends ConsumerState<MarketCatalogScreen> {
         return ListTile(
           key: ValueKey(market.id),
           title: Text(market.name),
-          onTap: _saving
+          onTap: _editingLocked
               ? null
               : () => context.pushNamed(
                   'marketCategories',
@@ -115,7 +134,10 @@ class _MarketCatalogScreenState extends ConsumerState<MarketCatalogScreen> {
   }
 
   Widget _categoryList(Market market) {
-    final categories = market.categories;
+    final pending = _pendingCategoryOrder;
+    final categories = pending != null && pending.id == market.id
+        ? pending.categories
+        : market.categories;
     if (categories.isEmpty) {
       return const Center(child: Text('Noch keine Kategorien.'));
     }
@@ -124,9 +146,19 @@ class _MarketCatalogScreenState extends ConsumerState<MarketCatalogScreen> {
       buildDefaultDragHandles: false,
       itemCount: categories.length,
       onReorderItem: (from, to) {
-        if (!_saving && from != to) {
-          _save((repository) => repository.moveCategory(market, from, to));
-        }
+        if (_editingLocked || from == to) return;
+        final reordered = [...categories];
+        final moved = reordered.removeAt(from);
+        reordered.insert(to, moved);
+        _save(
+          (repository) => repository.moveCategory(market, from, to),
+          pendingCategoryOrder: Market(
+            id: market.id,
+            name: market.name,
+            categories: reordered,
+            revision: market.revision,
+          ),
+        );
       },
       itemBuilder: (context, index) {
         final category = categories[index];
@@ -136,7 +168,7 @@ class _MarketCatalogScreenState extends ConsumerState<MarketCatalogScreen> {
         ];
         return ListTile(
           key: ValueKey(category.id),
-          leading: ReorderableDragHandle(index: _saving ? null : index),
+          leading: ReorderableDragHandle(index: _editingLocked ? null : index),
           title: Text(category.name),
           subtitle: details.isEmpty ? null : Text(details.join('\n')),
           trailing: _editMenu(
@@ -155,7 +187,7 @@ class _MarketCatalogScreenState extends ConsumerState<MarketCatalogScreen> {
     required VoidCallback onDelete,
   }) => PopupMenuButton<bool>(
     tooltip: 'Aktionen',
-    enabled: !_saving,
+    enabled: !_editingLocked,
     onSelected: (edit) => edit ? onEdit() : onDelete(),
     itemBuilder: (_) => [
       PopupMenuItem(value: true, child: Text(editLabel)),
@@ -241,9 +273,13 @@ class _MarketCatalogScreenState extends ConsumerState<MarketCatalogScreen> {
       false;
 
   Future<void> _save(
-    Future<void> Function(MarketCatalogRepository) write,
-  ) async {
-    setState(() => _saving = true);
+    Future<void> Function(MarketCatalogRepository) write, {
+    Market? pendingCategoryOrder,
+  }) async {
+    setState(() {
+      _saving = true;
+      _pendingCategoryOrder = pendingCategoryOrder;
+    });
     String? message;
     try {
       await write(ref.read(marketCatalogRepositoryProvider));
@@ -261,7 +297,13 @@ class _MarketCatalogScreenState extends ConsumerState<MarketCatalogScreen> {
       // The catalog view displays the refresh error and offers a retry.
     }
     if (!mounted) return;
-    setState(() => _saving = false);
+    final refreshed = ref.read(marketCatalogProvider).asData?.value;
+    setState(() {
+      _saving = false;
+      if (message != null || _hasNewerCatalog(refreshed)) {
+        _pendingCategoryOrder = null;
+      }
+    });
     if (message != null) {
       ScaffoldMessenger.of(
         context,

@@ -55,7 +55,8 @@ void main() {
       await deleteCategory(tester, 'Obst');
       await deleteMarket(tester, renamed);
 
-      expect(await currentItemsForList(list.id), orderedEquals(original));
+      // The fetch has no ORDER BY. Item equality includes the stored position.
+      expect(await currentItemsForList(list.id), unorderedEquals(original));
     },
   );
 }

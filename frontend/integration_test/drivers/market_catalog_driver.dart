@@ -1,5 +1,4 @@
 import 'package:einkaufsliste/core/market_catalog/market_catalog.dart';
-import 'package:einkaufsliste/presentation/reorderable_drag_handle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,7 +93,7 @@ class MarketCatalogDriver {
   ) async {
     final handle = find.descendant(
       of: _row(lower),
-      matching: find.byType(ReorderableDragHandle),
+      matching: find.byType(ReorderableDragStartListener),
     );
     await pumpUntilHittable(tester, handle);
     final start = tester.getCenter(handle);
@@ -106,6 +105,7 @@ class MarketCatalogDriver {
     }
     await gesture.up();
     await expectOrder(tester, lower, upper);
+    await pumpUntilHittable(tester, handle);
   }
 
   Future<void> expectOrder(WidgetTester tester, String upper, String lower) =>

@@ -13,6 +13,10 @@ import 'package:flutter/material.dart';
 // </description>
 /// A drag handle widget for [ReorderableListView] rows.
 ///
+/// After a drop, the owning list shows the new order immediately. Keep it
+/// visible until persistence is confirmed, even if an older snapshot arrives.
+/// If persistence fails, restore the confirmed order and tell the user.
+///
 /// Renders a ≥48×48 dp hit area containing [Icons.drag_handle].
 /// When [index] is non-null the hit area is wrapped in a
 /// [ReorderableDragStartListener] so dragging the enlarged target
